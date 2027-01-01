@@ -1,0 +1,60 @@
+# API Contract
+
+All endpoints use `/api/v1`, JSON request and response bodies, and the following success envelope:
+
+```json
+{
+  "success": true,
+  "data": {},
+  "message": "Optional message"
+}
+```
+
+Errors use:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "STABLE_ERROR_CODE",
+    "message": "Safe human-readable message",
+    "details": []
+  }
+}
+```
+
+## Endpoint groups
+
+| Group | Endpoints | Access |
+|---|---|---|
+| Authentication | Login, logout, current user, password change | Public/authenticated as defined |
+| Employee administration | Create, list/search, profile, update, deactivate | `ADMIN` |
+| Attendance | Check-in, check-out, today, personal history | `EMPLOYEE` |
+| Reporting | Monthly employee attendance report | `ADMIN` |
+
+## Authentication
+
+- Login is public and rate-limited.
+- The JWT is delivered in an HttpOnly authentication cookie.
+- Logout clears the authentication cookie.
+- `/auth/me` returns safe current-user state.
+- Password change is allowed for temporary-password users.
+
+## Authorization
+
+- Protected endpoints verify the current account against the database.
+- Admin routes require `ADMIN`.
+- Personal attendance routes derive identity from the authenticated user.
+- Temporary-password users cannot call ordinary application endpoints.
+- Deactivated accounts cannot use protected APIs.
+
+## Mandatory attendance behavior
+
+- Check-in and check-out have no client-provided timestamp or employee identity.
+- A second active check-in is rejected.
+- Checkout without an active session is rejected.
+- Multiple completed sessions may exist on one local day.
+
+## Reporting
+
+The report endpoint accepts a MongoDB employee ID and `YYYY-MM` month. It returns the employee summary, timezone, local daily sessions, completed daily totals, and monthly completed total.

@@ -30,6 +30,8 @@ Errors use:
 
 `details` is omitted when an error has no field-specific information. Error
 codes are stable identifiers; clients must not infer behavior from messages.
+Validation details identify an invalid field and stable validation code without
+returning the submitted value.
 
 ## Endpoint groups
 

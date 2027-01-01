@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import express from "express";
 import request from "supertest";
-import app, { createApp } from "../src/app.js";
-import { AppError } from "../src/errors/app-error.js";
+import app, { createApp } from "../app.js";
+import { AppError } from "../errors/app-error.js";
 
 describe("Express app", () => {
   afterEach(() => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "@jest/globals";
 import {
   EnvironmentConfigurationError,
   parseEnvironment,
-} from "../src/config/environment.js";
+} from "../config/environment.js";
 
 const validEnvironment = (): NodeJS.ProcessEnv => ({
   NODE_ENV: "development",

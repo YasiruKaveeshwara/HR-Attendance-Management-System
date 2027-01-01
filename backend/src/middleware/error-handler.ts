@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ZodError } from "zod";
+import { ZodError, type ZodIssue } from "zod";
 import type { ErrorRequestHandler, Request } from "express";
 import { MAX_ERROR_DETAILS } from "../config/http.js";
 import { AppError, type ApiErrorDetail } from "../errors/app-error.js";
@@ -12,6 +12,38 @@ export interface MappedError {
   message: string;
   details?: ApiErrorDetail[];
 }
+
+const getValidationCode = (issue: ZodIssue): string => {
+  switch (issue.code) {
+    case "invalid_type":
+      return "INVALID_TYPE";
+    case "invalid_format":
+      return "INVALID_FORMAT";
+    case "too_big":
+      return "TOO_BIG";
+    case "too_small":
+      return "TOO_SMALL";
+    case "unrecognized_keys":
+      return "UNRECOGNIZED_FIELD";
+    default:
+      return "INVALID_VALUE";
+  }
+};
+
+const getValidationDetails = (issues: ZodIssue[]): ApiErrorDetail[] =>
+  issues
+    .flatMap((issue) => {
+      const path = issue.path.map(String);
+      if (issue.code === "unrecognized_keys") {
+        return issue.keys.map((key) => ({
+          field: [...path, key].join("."),
+          code: getValidationCode(issue),
+        }));
+      }
+
+      return [{ field: path.join("."), code: getValidationCode(issue) }];
+    })
+    .slice(0, MAX_ERROR_DETAILS);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -36,10 +68,7 @@ export const mapError = (error: unknown): MappedError => {
       statusCode: 400,
       code: ERROR_CODES.validationError,
       message: "Request validation failed.",
-      details: error.issues.slice(0, MAX_ERROR_DETAILS).map((issue) => ({
-        field: issue.path.map(String).join("."),
-        code: issue.code,
-      })),
+      details: getValidationDetails(error.issues),
     };
   }
 

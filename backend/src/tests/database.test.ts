@@ -4,7 +4,7 @@ import {
   connectDatabase,
   DatabaseConnectionError,
   disconnectDatabase,
-} from "../src/config/database.js";
+} from "../config/database.js";
 
 test("connects to an isolated MongoDB instance and disconnects cleanly", async () => {
   const mongoServer = await MongoMemoryServer.create();

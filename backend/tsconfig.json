@@ -14,5 +14,10 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/database.test.ts",
+    "tests/environment.test.ts",
+    "tests/mongoose-debug.test.ts"
+  ]
 }

@@ -1,5 +1,8 @@
 import { describe, expect, test } from "@jest/globals";
-import { EnvironmentConfigurationError, parseEnvironment } from "./environment.js";
+import {
+  EnvironmentConfigurationError,
+  parseEnvironment,
+} from "../src/config/environment.js";
 
 const validEnvironment = (): NodeJS.ProcessEnv => ({
   NODE_ENV: "development",
@@ -165,7 +168,9 @@ describe("backend environment", () => {
     input.SEED_ADMIN_PASSWORD = password;
     const errorMessage = getErrorMessage(() => parseEnvironment(input));
 
-    expect(() => parseEnvironment(input)).toThrow(EnvironmentConfigurationError);
+    expect(() => parseEnvironment(input)).toThrow(
+      EnvironmentConfigurationError,
+    );
     expect(errorMessage).toContain(
       "SEED_ADMIN_PASSWORD: must contain at least 12 characters",
     );

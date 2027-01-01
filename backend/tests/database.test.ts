@@ -4,7 +4,7 @@ import {
   connectDatabase,
   DatabaseConnectionError,
   disconnectDatabase,
-} from "./database.js";
+} from "../src/config/database.js";
 
 test("connects to an isolated MongoDB instance and disconnects cleanly", async () => {
   const mongoServer = await MongoMemoryServer.create();
@@ -39,7 +39,8 @@ test("wraps connection failures without exposing the connection URI", async () =
 
   expect(connectionError).toBeInstanceOf(DatabaseConnectionError);
   expect(connectionError).toMatchObject({
-    message: "MongoDB connection failed. Check MONGODB_URI and database network access.",
+    message:
+      "MongoDB connection failed. Check MONGODB_URI and database network access.",
   });
   expect(String(connectionError)).not.toContain(uri);
   expect(String(connectionError)).not.toContain("private-password");

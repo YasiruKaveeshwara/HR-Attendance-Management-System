@@ -1,62 +1,26 @@
 import { randomUUID } from "node:crypto";
 import cors from "cors";
-import express, { type ErrorRequestHandler, type Request } from "express";
+import express, { type Request, type Router } from "express";
 import helmet from "helmet";
+import {
+  CORS_ALLOWED_HEADERS,
+  CORS_ALLOWED_METHODS,
+  CORS_PREFLIGHT_MAX_AGE_SECONDS,
+  JSON_BODY_LIMIT,
+} from "./config/http.js";
+import { ERROR_CODES } from "./errors/error-codes.js";
+import { errorHandler } from "./middleware/error-handler.js";
+import { errorResponse, successResponse } from "./http/api-response.js";
 
 interface AppOptions {
   apiPrefix?: string;
   frontendOrigin?: string;
+  apiRouter?: Router;
 }
 
 const requestRoute = (request: Request): string => {
   const route = request.route?.path;
   return typeof route === "string" ? `${request.baseUrl}${route}` : "unmatched";
-};
-
-const safeErrorHandler: ErrorRequestHandler = (
-  error: unknown,
-  request,
-  response,
-  next,
-) => {
-  void next;
-  const errorType =
-    typeof error === "object" && error !== null && "type" in error
-      ? error.type
-      : undefined;
-  const status =
-    errorType === "entity.too.large"
-      ? 413
-      : errorType === "entity.parse.failed"
-        ? 400
-        : 500;
-
-  console.error(
-    JSON.stringify({
-      level: "error",
-      requestId: response.getHeader("X-Request-ID"),
-      route: requestRoute(request),
-      status,
-    }),
-  );
-
-  response.status(status).json({
-    success: false,
-    error: {
-      code:
-        status === 413
-          ? "REQUEST_BODY_TOO_LARGE"
-          : status === 400
-            ? "INVALID_JSON"
-            : "INTERNAL_SERVER_ERROR",
-      message:
-        status === 413
-          ? "Request body is too large."
-          : status === 400
-            ? "Request body must contain valid JSON."
-            : "An unexpected error occurred.",
-    },
-  });
 };
 
 export const createApp = (options: AppOptions = {}): express.Express => {
@@ -92,31 +56,30 @@ export const createApp = (options: AppOptions = {}): express.Express => {
       origin: (origin, callback) =>
         callback(null, origin === options.frontendOrigin),
       credentials: true,
-      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "X-CSRF-Token"],
-      maxAge: 600,
+      methods: [...CORS_ALLOWED_METHODS],
+      allowedHeaders: [...CORS_ALLOWED_HEADERS],
+      maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
     }),
   );
   application.use(helmet());
-  application.use(express.json({ limit: "100kb" }));
+  application.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   application.get(`${apiPrefix}/health`, (_request, response) => {
-    response.status(200).json({
-      success: true,
-      data: { status: "ok" },
-    });
+    response.status(200).json(successResponse({ status: "ok" }));
   });
 
+  application.use(apiPrefix, options.apiRouter ?? express.Router());
   application.use((_request, response) => {
-    response.status(404).json({
-      success: false,
-      error: {
-        code: "NOT_FOUND",
-        message: "The requested resource was not found.",
-      },
-    });
+    response
+      .status(404)
+      .json(
+        errorResponse(
+          ERROR_CODES.notFound,
+          "The requested resource was not found.",
+        ),
+      );
   });
-  application.use(safeErrorHandler);
+  application.use(errorHandler);
 
   return application;
 };

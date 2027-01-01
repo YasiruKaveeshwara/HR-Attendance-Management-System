@@ -18,10 +18,18 @@ Errors use:
   "error": {
     "code": "STABLE_ERROR_CODE",
     "message": "Safe human-readable message",
-    "details": []
+    "details": [
+      {
+        "field": "fieldName",
+        "code": "STABLE_FIELD_ERROR_CODE"
+      }
+    ]
   }
 }
 ```
+
+`details` is omitted when an error has no field-specific information. Error
+codes are stable identifiers; clients must not infer behavior from messages.
 
 ## Endpoint groups
 

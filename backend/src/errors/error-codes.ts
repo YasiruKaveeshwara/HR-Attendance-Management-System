@@ -1,0 +1,14 @@
+export const ERROR_CODES = {
+  badRequest: "BAD_REQUEST",
+  validationError: "VALIDATION_ERROR",
+  unauthorized: "UNAUTHORIZED",
+  forbidden: "FORBIDDEN",
+  conflict: "CONFLICT",
+  invalidToken: "INVALID_TOKEN",
+  requestBodyTooLarge: "REQUEST_BODY_TOO_LARGE",
+  invalidJson: "INVALID_JSON",
+  internalServerError: "INTERNAL_SERVER_ERROR",
+  notFound: "NOT_FOUND",
+} as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

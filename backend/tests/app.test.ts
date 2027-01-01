@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import express from "express";
 import request from "supertest";
-import app, { createApp } from "./app.js";
+import app, { createApp } from "../src/app.js";
+import { AppError } from "../src/errors/app-error.js";
 
 describe("Express app", () => {
   afterEach(() => {
@@ -75,5 +77,54 @@ describe("Express app", () => {
       },
     });
     expect(JSON.stringify(response.body)).not.toContain("SyntaxError");
+  });
+
+  test("maps application errors to stable API responses", async () => {
+    const apiRouter = express.Router();
+    apiRouter.get("/conflict", (_request, _response, next) => {
+      next(
+        new AppError(
+          409,
+          "CONFLICT",
+          "The operation conflicts with current state.",
+        ),
+      );
+    });
+
+    const response = await request(createApp({ apiRouter })).get(
+      "/api/v1/conflict",
+    );
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: "CONFLICT",
+        message: "The operation conflicts with current state.",
+      },
+    });
+  });
+
+  test("maps unexpected errors to a generic response without a stack trace", async () => {
+    const apiRouter = express.Router();
+    apiRouter.get("/failure", (_request, _response, next) => {
+      next(new Error("sensitive internal detail"));
+    });
+
+    const response = await request(createApp({ apiRouter })).get(
+      "/api/v1/failure",
+    );
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      success: false,
+      error: {
+        code: "INTERNAL_SERVER_ERROR",
+        message: "An unexpected error occurred.",
+      },
+    });
+    expect(JSON.stringify(response.body)).not.toContain(
+      "sensitive internal detail",
+    );
   });
 });

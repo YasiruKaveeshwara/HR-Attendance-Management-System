@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { expect, test } from "@jest/globals";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import {
   connectDatabase,
@@ -17,11 +16,11 @@ test("connects to an isolated MongoDB instance and disconnects cleanly", async (
       connectDatabase(uri),
     ]);
 
-    assert.equal(connection.readyState, 1);
-    assert.strictEqual(reusedConnection, connection);
+    expect(connection.readyState).toBe(1);
+    expect(reusedConnection).toBe(connection);
 
     await disconnectDatabase();
-    assert.equal(connection.readyState, 0);
+    expect(connection.readyState).toBe(0);
   } finally {
     await disconnectDatabase();
     await mongoServer.stop();
@@ -30,12 +29,18 @@ test("connects to an isolated MongoDB instance and disconnects cleanly", async (
 
 test("wraps connection failures without exposing the connection URI", async () => {
   const uri = "mongodb://private-user:private-password@127.0.0.1:1/test_db";
+  let connectionError: unknown;
 
-  await assert.rejects(
-    connectDatabase(uri),
-    (error: unknown) =>
-      error instanceof DatabaseConnectionError &&
-      !error.message.includes(uri) &&
-      !error.message.includes("private-password"),
-  );
+  try {
+    await connectDatabase(uri);
+  } catch (error) {
+    connectionError = error;
+  }
+
+  expect(connectionError).toBeInstanceOf(DatabaseConnectionError);
+  expect(connectionError).toMatchObject({
+    message: "MongoDB connection failed. Check MONGODB_URI and database network access.",
+  });
+  expect(String(connectionError)).not.toContain(uri);
+  expect(String(connectionError)).not.toContain("private-password");
 });

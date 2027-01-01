@@ -68,7 +68,7 @@ Other settings have development defaults documented in the example file.
 | `LOGIN_RATE_LIMIT_MAX` | Optional; defaults to `10` | Maximum login attempts per rate-limit window. |
 | `SEED_ADMIN_NAME` | Optional, but required with the other seed variables if any are set | Initial administrator name. |
 | `SEED_ADMIN_EMAIL` | Optional, but required with the other seed variables if any are set | Initial administrator email. |
-| `SEED_ADMIN_PASSWORD` | Optional, but required with the other seed variables if any are set | Initial administrator password; configure as a backend host secret. |
+| `SEED_ADMIN_PASSWORD` | Optional, but required with the other seed variables if any are set | Initial administrator password (minimum 12 characters); configure as a backend host secret. |
 
 ## Run locally
 
@@ -104,3 +104,4 @@ Run these scripts from the respective application directory (`frontend/` or `bac
 | `npm test` | Run the application test suite |
 
 Use `npm ci` in each application directory to install exactly the versions in its lockfile.
+The backend uses Jest for `npm test`; the frontend uses Vitest.

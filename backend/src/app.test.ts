@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { expect, test } from "@jest/globals";
 import app from "./app.js";
 
 test("Express app can be imported without starting a server", () => {
-  assert.equal(typeof app, "function");
-  assert.equal(typeof app.listen, "function");
+  expect(typeof app).toBe("function");
+  expect(typeof app.listen).toBe("function");
 });

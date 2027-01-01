@@ -1,6 +1,5 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { parseEnvironment } from "./environment.js";
+import { describe, expect, test } from "@jest/globals";
+import { EnvironmentConfigurationError, parseEnvironment } from "./environment.js";
 
 const validEnvironment = (): NodeJS.ProcessEnv => ({
   NODE_ENV: "development",
@@ -21,139 +20,155 @@ const validEnvironment = (): NodeJS.ProcessEnv => ({
   LOGIN_RATE_LIMIT_MAX: "10",
 });
 
-test("parses valid configuration and converts typed values", () => {
-  const environment = parseEnvironment(validEnvironment());
+const getErrorMessage = (action: () => void): string => {
+  try {
+    action();
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
 
-  assert.equal(environment.port, 5000);
-  assert.equal(environment.cookieSecure, false);
-  assert.equal(environment.appTimeZone, "Asia/Colombo");
-});
+  throw new Error("Expected environment parsing to fail.");
+};
 
-test("applies documented defaults", () => {
-  const input = validEnvironment();
-  delete input.PORT;
-  delete input.API_PREFIX;
-  delete input.COOKIE_SECURE;
-  delete input.COOKIE_SAME_SITE;
-  delete input.BCRYPT_ROUNDS;
-  delete input.LOGIN_RATE_LIMIT_WINDOW_MS;
-  delete input.LOGIN_RATE_LIMIT_MAX;
+describe("backend environment", () => {
+  test("parses valid configuration and converts typed values", () => {
+    const environment = parseEnvironment(validEnvironment());
 
-  const environment = parseEnvironment(input);
+    expect(environment).toMatchObject({
+      port: 5000,
+      cookieSecure: false,
+      appTimeZone: "Asia/Colombo",
+    });
+  });
 
-  assert.equal(environment.port, 5000);
-  assert.equal(environment.apiPrefix, "/api/v1");
-  assert.equal(environment.cookieSecure, false);
-  assert.equal(environment.cookieSameSite, "lax");
-  assert.equal(environment.bcryptRounds, 12);
-  assert.equal(environment.loginRateLimitWindowMs, 900000);
-  assert.equal(environment.loginRateLimitMax, 10);
-});
+  test("applies documented defaults", () => {
+    const input = validEnvironment();
+    delete input.PORT;
+    delete input.API_PREFIX;
+    delete input.COOKIE_SECURE;
+    delete input.COOKIE_SAME_SITE;
+    delete input.BCRYPT_ROUNDS;
+    delete input.LOGIN_RATE_LIMIT_WINDOW_MS;
+    delete input.LOGIN_RATE_LIMIT_MAX;
 
-test("rejects missing required values without exposing secrets", () => {
-  const input = validEnvironment();
-  const secret = input.JWT_SECRET;
-  delete input.MONGODB_URI;
+    const environment = parseEnvironment(input);
 
-  assert.throws(
-    () => parseEnvironment(input),
-    (error: unknown) =>
-      error instanceof Error &&
-      error.message.includes("MONGODB_URI") &&
-      !error.message.includes(secret ?? ""),
-  );
-});
+    expect(environment).toMatchObject({
+      port: 5000,
+      apiPrefix: "/api/v1",
+      cookieSecure: false,
+      cookieSameSite: "lax",
+      bcryptRounds: 12,
+      loginRateLimitWindowMs: 900000,
+      loginRateLimitMax: 10,
+    });
+  });
 
-test("rejects short JWT secrets without echoing the secret", () => {
-  const input = validEnvironment();
-  const secret = "not-long-enough";
-  input.JWT_SECRET = secret;
+  test("rejects missing required values without exposing secrets", () => {
+    const input = validEnvironment();
+    const secret = input.JWT_SECRET ?? "";
+    delete input.MONGODB_URI;
 
-  assert.throws(
-    () => parseEnvironment(input),
-    (error: unknown) =>
-      error instanceof Error &&
-      error.message.includes("JWT_SECRET") &&
-      !error.message.includes(secret),
-  );
-});
+    const errorMessage = getErrorMessage(() => parseEnvironment(input));
 
-test("rejects invalid database URIs and non-origin frontend URLs", () => {
-  const input = validEnvironment();
-  input.MONGODB_URI = "not-a-mongodb-uri";
-  input.FRONTEND_ORIGIN = "https://example.com/path";
+    expect(errorMessage).toContain("MONGODB_URI");
+    expect(errorMessage).not.toContain(secret);
+  });
 
-  assert.throws(
-    () => parseEnvironment(input),
-    (error: unknown) =>
-      error instanceof Error &&
-      error.message.includes("MONGODB_URI") &&
-      error.message.includes("FRONTEND_ORIGIN"),
-  );
-});
+  test("rejects short JWT secrets without echoing the secret", () => {
+    const input = validEnvironment();
+    const secret = "not-long-enough";
+    input.JWT_SECRET = secret;
 
-test("rejects ports outside the TCP port range", () => {
-  const input = validEnvironment();
-  input.PORT = "65536";
+    const errorMessage = getErrorMessage(() => parseEnvironment(input));
 
-  assert.throws(() => parseEnvironment(input), /PORT/);
-});
+    expect(errorMessage).toContain("JWT_SECRET");
+    expect(errorMessage).not.toContain(secret);
+  });
 
-test("rejects unknown timezones", () => {
-  const input = validEnvironment();
-  input.APP_TIME_ZONE = "Not/A_Real_Zone";
+  test("rejects invalid database URIs and non-origin frontend URLs", () => {
+    const input = validEnvironment();
+    input.MONGODB_URI = "not-a-mongodb-uri";
+    input.FRONTEND_ORIGIN = "https://example.com/path";
 
-  assert.throws(() => parseEnvironment(input), /APP_TIME_ZONE/);
-});
+    const errorMessage = getErrorMessage(() => parseEnvironment(input));
 
-test("requires secure cookies and HTTPS origins in production", () => {
-  const input = validEnvironment();
-  input.NODE_ENV = "production";
+    expect(errorMessage).toContain("MONGODB_URI");
+    expect(errorMessage).toContain("FRONTEND_ORIGIN");
+  });
 
-  assert.throws(
-    () => parseEnvironment(input),
-    (error: unknown) =>
-      error instanceof Error &&
-      error.message.includes("COOKIE_SECURE") &&
-      error.message.includes("FRONTEND_ORIGIN"),
-  );
-});
+  test("rejects ports outside the TCP port range", () => {
+    const input = validEnvironment();
+    input.PORT = "65536";
 
-test("rejects example secrets in production", () => {
-  const input = validEnvironment();
-  input.NODE_ENV = "production";
-  input.COOKIE_SECURE = "true";
-  input.FRONTEND_ORIGIN = "https://app.example.com";
-  input.JWT_SECRET = "replace-with-a-random-secret-of-at-least-32-characters";
-  input.SEED_ADMIN_NAME = "System Administrator";
-  input.SEED_ADMIN_EMAIL = "admin@example.com";
-  input.SEED_ADMIN_PASSWORD = "replace-with-a-local-admin-password";
+    expect(() => parseEnvironment(input)).toThrow(/PORT/);
+  });
 
-  assert.throws(
-    () => parseEnvironment(input),
-    (error: unknown) =>
-      error instanceof Error &&
-      error.message.includes("JWT_SECRET") &&
-      error.message.includes("SEED_ADMIN_PASSWORD"),
-  );
-});
+  test("rejects unknown timezones", () => {
+    const input = validEnvironment();
+    input.APP_TIME_ZONE = "Not/A_Real_Zone";
 
-test("accepts valid production cookie and origin settings", () => {
-  const input = validEnvironment();
-  input.NODE_ENV = "production";
-  input.JWT_SECRET = "test-only-random-secret-with-more-than-32-characters";
-  input.FRONTEND_ORIGIN = "https://app.example.com";
-  input.COOKIE_SECURE = "true";
+    expect(() => parseEnvironment(input)).toThrow(/APP_TIME_ZONE/);
+  });
 
-  const environment = parseEnvironment(input);
+  test("requires secure cookies and HTTPS origins in production", () => {
+    const input = validEnvironment();
+    input.NODE_ENV = "production";
 
-  assert.equal(environment.cookieSecure, true);
-  assert.equal(environment.frontendOrigin, "https://app.example.com");
-});
+    const errorMessage = getErrorMessage(() => parseEnvironment(input));
 
-test("requires administrator seed settings to be provided together", () => {
-  const input = validEnvironment();
-  input.SEED_ADMIN_EMAIL = "admin@example.com";
+    expect(errorMessage).toContain("COOKIE_SECURE");
+    expect(errorMessage).toContain("FRONTEND_ORIGIN");
+  });
 
-  assert.throws(() => parseEnvironment(input), /SEED_ADMIN_NAME/);
+  test("rejects example secrets in production", () => {
+    const input = validEnvironment();
+    input.NODE_ENV = "production";
+    input.COOKIE_SECURE = "true";
+    input.FRONTEND_ORIGIN = "https://app.example.com";
+    input.JWT_SECRET = "replace-with-a-random-secret-of-at-least-32-characters";
+    input.SEED_ADMIN_NAME = "System Administrator";
+    input.SEED_ADMIN_EMAIL = "admin@example.com";
+    input.SEED_ADMIN_PASSWORD = "replace-with-a-local-admin-password";
+
+    const errorMessage = getErrorMessage(() => parseEnvironment(input));
+
+    expect(errorMessage).toContain("JWT_SECRET");
+    expect(errorMessage).toContain("SEED_ADMIN_PASSWORD");
+  });
+
+  test("accepts valid production cookie and origin settings", () => {
+    const input = validEnvironment();
+    input.NODE_ENV = "production";
+    input.JWT_SECRET = "test-only-random-secret-with-more-than-32-characters";
+    input.FRONTEND_ORIGIN = "https://app.example.com";
+    input.COOKIE_SECURE = "true";
+
+    const environment = parseEnvironment(input);
+
+    expect(environment.cookieSecure).toBe(true);
+    expect(environment.frontendOrigin).toBe("https://app.example.com");
+  });
+
+  test("requires administrator seed settings to be provided together", () => {
+    const input = validEnvironment();
+    input.SEED_ADMIN_EMAIL = "admin@example.com";
+
+    expect(() => parseEnvironment(input)).toThrow(/SEED_ADMIN_NAME/);
+  });
+
+  test("reports a short seed-admin password without echoing its value", () => {
+    const input = validEnvironment();
+    const password = "too-short";
+    input.SEED_ADMIN_NAME = "System Administrator";
+    input.SEED_ADMIN_EMAIL = "admin@example.com";
+    input.SEED_ADMIN_PASSWORD = password;
+    const errorMessage = getErrorMessage(() => parseEnvironment(input));
+
+    expect(() => parseEnvironment(input)).toThrow(EnvironmentConfigurationError);
+    expect(errorMessage).toContain(
+      "SEED_ADMIN_PASSWORD: must contain at least 12 characters",
+    );
+    expect(errorMessage).not.toContain(password);
+  });
 });

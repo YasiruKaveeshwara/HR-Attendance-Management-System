@@ -7,9 +7,10 @@ import {
   DatabaseDisconnectionError,
   disconnectDatabase,
 } from "./config/database.js";
-import { getEnvironment } from "./config/environment.js";
-
-const { mongodbUri, port } = getEnvironment();
+import {
+  EnvironmentConfigurationError,
+  getEnvironment,
+} from "./config/environment.js";
 
 let shuttingDown = false;
 
@@ -39,6 +40,7 @@ const shutdown = (server: Server, signal: NodeJS.Signals): void => {
 };
 
 const startServer = async (): Promise<void> => {
+  const { mongodbUri, port } = getEnvironment();
   await connectDatabase(mongodbUri);
 
   const server = app.listen(port, () => {
@@ -50,10 +52,10 @@ const startServer = async (): Promise<void> => {
 };
 
 void startServer().catch((error: unknown) => {
-  console.error(
-    error instanceof DatabaseConnectionError
-      ? error.message
-      : "Unexpected error while starting the backend.",
-  );
+  if (error instanceof DatabaseConnectionError || error instanceof EnvironmentConfigurationError) {
+    console.error(error.message);
+  } else {
+    console.error("Unexpected error while starting the backend.");
+  }
   process.exitCode = 1;
 });

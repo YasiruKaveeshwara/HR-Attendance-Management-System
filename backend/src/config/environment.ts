@@ -159,6 +159,13 @@ const environmentSchema = z
 
 export type Environment = z.infer<typeof environmentSchema>;
 
+export class EnvironmentConfigurationError extends Error {
+  constructor(issues: string) {
+    super(`Invalid backend environment configuration: ${issues}`);
+    this.name = "EnvironmentConfigurationError";
+  }
+}
+
 export const parseEnvironment = (source: NodeJS.ProcessEnv = process.env): Environment => {
   const result = environmentSchema.safeParse(source);
 
@@ -167,7 +174,7 @@ export const parseEnvironment = (source: NodeJS.ProcessEnv = process.env): Envir
       .map((issue) => `${issue.path.join(".") || "environment"}: ${issue.message}`)
       .join("; ");
 
-    throw new Error(`Invalid backend environment configuration: ${issues}`);
+    throw new EnvironmentConfigurationError(issues);
   }
 
   return result.data;

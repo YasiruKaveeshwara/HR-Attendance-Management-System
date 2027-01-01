@@ -1,6 +1,6 @@
 import "dotenv/config";
 import type { Server } from "node:http";
-import app from "./app.js";
+import { createApp } from "./app.js";
 import {
   connectDatabase,
   DatabaseConnectionError,
@@ -40,7 +40,8 @@ const shutdown = (server: Server, signal: NodeJS.Signals): void => {
 };
 
 const startServer = async (): Promise<void> => {
-  const { mongodbUri, port } = getEnvironment();
+  const { apiPrefix, frontendOrigin, mongodbUri, port } = getEnvironment();
+  const app = createApp({ apiPrefix, frontendOrigin });
   await connectDatabase(mongodbUri);
 
   const server = app.listen(port, () => {
@@ -52,7 +53,10 @@ const startServer = async (): Promise<void> => {
 };
 
 void startServer().catch((error: unknown) => {
-  if (error instanceof DatabaseConnectionError || error instanceof EnvironmentConfigurationError) {
+  if (
+    error instanceof DatabaseConnectionError ||
+    error instanceof EnvironmentConfigurationError
+  ) {
     console.error(error.message);
   } else {
     console.error("Unexpected error while starting the backend.");

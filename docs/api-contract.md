@@ -25,12 +25,28 @@ Errors use:
 
 ## Endpoint groups
 
-| Group | Endpoints | Access |
-|---|---|---|
-| Authentication | Login, logout, current user, password change | Public/authenticated as defined |
-| Employee administration | Create, list/search, profile, update, deactivate | `ADMIN` |
-| Attendance | Check-in, check-out, today, personal history | `EMPLOYEE` |
-| Reporting | Monthly employee attendance report | `ADMIN` |
+### Health
+
+`GET /api/v1/health` is a liveness check and returns:
+
+```json
+{
+  "success": true,
+  "data": {
+    "status": "ok"
+  }
+}
+```
+
+This endpoint confirms the HTTP process is responsive. It is not a readiness
+check and does not indicate MongoDB availability.
+
+| Group                   | Endpoints                                        | Access                          |
+| ----------------------- | ------------------------------------------------ | ------------------------------- |
+| Authentication          | Login, logout, current user, password change     | Public/authenticated as defined |
+| Employee administration | Create, list/search, profile, update, deactivate | `ADMIN`                         |
+| Attendance              | Check-in, check-out, today, personal history     | `EMPLOYEE`                      |
+| Reporting               | Monthly employee attendance report               | `ADMIN`                         |
 
 ## Authentication
 

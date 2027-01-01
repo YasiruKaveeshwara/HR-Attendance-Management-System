@@ -26,6 +26,8 @@ Before starting the backend, copy `backend/.env.example` to `backend/.env`.
 The example contains placeholders and is for local development only; replace
 the JWT and seed-admin passwords with private values before running locally.
 Never commit `backend/.env` or use example credentials in production.
+The configured MongoDB server must be running and reachable before the backend
+can start; the example URI targets a local MongoDB service.
 
 PowerShell:
 
@@ -86,7 +88,7 @@ cd backend
 npm run dev
 ```
 
-The frontend runs on `http://localhost:3000`. The backend listens on port `5000` by default. API routes and database connection behavior will be added in later implementation steps.
+The frontend runs on `http://localhost:3000`. The backend listens on port `5000` by default and requires a successful MongoDB connection before it starts accepting HTTP requests. API routes will be added in later implementation steps.
 
 ## Application commands
 

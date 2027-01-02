@@ -4,6 +4,7 @@ import { createApp } from "./app.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createEmployeeRouter } from "./routes/employees.js";
 import { createAttendanceRouter } from "./routes/attendance.js";
+import { createReportRouter } from "./routes/reports.js";
 import {
   connectDatabase,
   DatabaseConnectionError,
@@ -79,6 +80,16 @@ const startServer = async (): Promise<void> => {
         bcryptRounds: environment.bcryptRounds,
       }),
       createAttendanceRouter({
+        token: {
+          secret: environment.jwtSecret,
+          issuer: environment.jwtIssuer,
+          audience: environment.jwtAudience,
+          expiresIn: environment.jwtExpiresIn,
+        },
+        cookieName: environment.cookieName,
+        appTimeZone: environment.appTimeZone,
+      }),
+      createReportRouter({
         token: {
           secret: environment.jwtSecret,
           issuer: environment.jwtIssuer,

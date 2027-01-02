@@ -140,3 +140,9 @@ only to the authenticated employee.
 ## Reporting
 
 The report endpoint accepts a MongoDB employee ID and `YYYY-MM` month. It returns the employee summary, timezone, local daily sessions, completed daily totals, and monthly completed total.
+
+`GET /api/v1/admin/reports/attendance?employeeId=<id>&month=YYYY-MM` requires
+an active `ADMIN` session. The response includes safe employee details,
+`timezone`, `days` with local-date session details and daily totals, and
+`monthlyTotalMs`. Active sessions have `durationMs: null` and are not included
+in finalized totals. Inactive employees remain reportable historically.

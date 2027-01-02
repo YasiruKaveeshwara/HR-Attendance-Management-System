@@ -1,8 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../../lib/query-keys";
-import { listEmployees, type EmployeeListFilters } from "./employee-api";
+import {
+  createEmployee,
+  listEmployees,
+  type CreateEmployeeInput,
+  type EmployeeListFilters,
+} from "./employee-api";
 
 export const useEmployeeList = (filters: EmployeeListFilters) =>
   useQuery({
@@ -14,3 +19,15 @@ export const useEmployeeList = (filters: EmployeeListFilters) =>
     }),
     queryFn: () => listEmployees(filters),
   });
+
+export const useCreateEmployee = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreateEmployeeInput) => createEmployee(input),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.employees.lists(),
+      }),
+  });
+};

@@ -32,6 +32,21 @@ export interface EmployeeListResult {
   };
 }
 
+export interface CreateEmployeeInput {
+  fullName: string;
+  email: string;
+  phone?: string;
+  department: string;
+  designation: string;
+}
+
+export interface CreatedEmployee extends EmployeeListItem {
+  employeeCode: string;
+  department: string;
+  designation: string;
+  temporaryPassword: string;
+}
+
 export const listEmployees = (
   filters: EmployeeListFilters,
 ): Promise<EmployeeListResult> => {
@@ -46,3 +61,11 @@ export const listEmployees = (
 
   return apiRequest(`/admin/employees?${searchParams.toString()}`);
 };
+
+export const createEmployee = (
+  input: CreateEmployeeInput,
+): Promise<CreatedEmployee> =>
+  apiRequest("/admin/employees", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });

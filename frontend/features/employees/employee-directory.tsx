@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmptyState } from "../../components/empty-state";
 import { ErrorState } from "../../components/error-state";
@@ -74,6 +75,14 @@ export function EmployeeDirectory() {
   return (
     <div className="space-y-6">
       <PageHeader
+        actions={
+          <Link
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            href="/admin/employees/new"
+          >
+            Add employee
+          </Link>
+        }
         description="Search and review employee accounts."
         title="Employees"
       />

@@ -103,9 +103,10 @@ describe("current session endpoints", () => {
   });
 
   test("clears the authentication cookie on logout even when already logged out", async () => {
-    const loggedOutResponse = await request(createSessionApp()).post(
-      "/api/v1/auth/logout",
-    );
+    const loggedOutResponse = await request(createSessionApp())
+      .post("/api/v1/auth/logout")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1");
     const setCookieHeader = loggedOutResponse.headers["set-cookie"];
     const cookieHeader = Array.isArray(setCookieHeader)
       ? setCookieHeader.join("; ")
@@ -124,7 +125,9 @@ describe("current session endpoints", () => {
   test("logout is not dependent on a valid JWT", async () => {
     const response = await request(createSessionApp())
       .post("/api/v1/auth/logout")
-      .set("Cookie", "lt_session=invalid");
+      .set("Cookie", "lt_session=invalid")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1");
 
     expect(response.status).toBe(200);
   });

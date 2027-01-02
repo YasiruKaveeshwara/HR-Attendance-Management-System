@@ -69,6 +69,8 @@ describe("login endpoint", () => {
 
     const response = await request(createLoginApp())
       .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         email: " ADMIN-LOGIN@EXAMPLE.COM ",
         password: "Admin-password-123",
@@ -110,6 +112,8 @@ describe("login endpoint", () => {
 
     const response = await request(createLoginApp())
       .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         email: "employee-login@example.com",
         password: "Temporary-password-123",
@@ -133,9 +137,13 @@ describe("login endpoint", () => {
 
     const unknown = await request(createLoginApp())
       .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({ email: "unknown@example.com", password: "Any-password-123" });
     const wrong = await request(createLoginApp())
       .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({ email: "known@example.com", password: "Wrong-password-123" });
 
     expect(unknown.status).toBe(401);
@@ -159,6 +167,8 @@ describe("login endpoint", () => {
 
     const response = await request(createLoginApp())
       .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         email: "inactive-login@example.com",
         password: "Inactive-password-123",
@@ -171,6 +181,8 @@ describe("login endpoint", () => {
   test("validates login fields and returns field-level issues", async () => {
     const response = await request(createLoginApp())
       .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({ email: "not-an-email", password: "", extra: true });
 
     expect(response.status).toBe(400);
@@ -184,9 +196,21 @@ describe("login endpoint", () => {
       password: "Any-password-123",
     };
 
-    await request(app).post("/api/v1/auth/login").send(payload);
-    await request(app).post("/api/v1/auth/login").send(payload);
-    const limited = await request(app).post("/api/v1/auth/login").send(payload);
+    await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
+      .send(payload);
+    await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
+      .send(payload);
+    const limited = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
+      .send(payload);
 
     expect(limited.status).toBe(429);
     expect(limited.body.error.code).toBe("TOO_MANY_REQUESTS");

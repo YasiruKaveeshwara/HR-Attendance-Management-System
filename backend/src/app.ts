@@ -12,6 +12,7 @@ import {
 import { ERROR_CODES } from "./errors/error-codes.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { errorResponse, successResponse } from "./http/api-response.js";
+import { requestProtection } from "./middleware/request-protection.js";
 
 interface AppOptions {
   apiPrefix?: string;
@@ -65,6 +66,14 @@ export const createApp = (options: AppOptions = {}): express.Express => {
   );
   application.use(helmet());
   application.use(express.json({ limit: JSON_BODY_LIMIT }));
+  if (options.frontendOrigin !== undefined) {
+    // Browser mutation protection is applied consistently before application routes.
+    application.use(
+      requestProtection({
+        frontendOrigin: options.frontendOrigin,
+      }),
+    );
+  }
 
   application.get(`${apiPrefix}/health`, (_request, response) => {
     response.status(200).json(successResponse({ status: "ok" }));

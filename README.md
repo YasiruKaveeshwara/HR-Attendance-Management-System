@@ -95,6 +95,11 @@ paths. Local development uses the configured frontend origin and a non-secure
 cookie; production must use HTTPS and same-site cookie/domain deployment
 topology. Custom subdomains under one registrable domain are preferred.
 
+Cookie-authenticated state-changing requests must send `X-CSRF-Token: 1` and
+must use the exact configured `FRONTEND_ORIGIN`. The backend rejects foreign
+origins and mutations missing the custom header. This header is not a token;
+it is paired with exact-origin and CORS checks as request-protection defence.
+
 ## Application commands
 
 Run these scripts from the respective application directory (`frontend/` or `backend/`):

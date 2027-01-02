@@ -77,6 +77,8 @@ describe("mandatory password change", () => {
     const wrongCurrent = await request(app)
       .post("/api/v1/auth/change-password")
       .set("Cookie", `lt_session=${token}`)
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         currentPassword: "Wrong-password-123",
         newPassword: "Replacement-password-123",
@@ -84,6 +86,8 @@ describe("mandatory password change", () => {
     const invalidNew = await request(app)
       .post("/api/v1/auth/change-password")
       .set("Cookie", `lt_session=${token}`)
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         currentPassword: "Temporary-password-123",
         newPassword: "short",
@@ -91,6 +95,8 @@ describe("mandatory password change", () => {
     const reused = await request(app)
       .post("/api/v1/auth/change-password")
       .set("Cookie", `lt_session=${token}`)
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         currentPassword: "Temporary-password-123",
         newPassword: "Temporary-password-123",
@@ -122,6 +128,8 @@ describe("mandatory password change", () => {
     const changed = await request(app)
       .post("/api/v1/auth/change-password")
       .set("Cookie", `lt_session=${token}`)
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
       .send({
         currentPassword: "Temporary-password-123",
         newPassword: "Replacement-password-123",
@@ -129,14 +137,22 @@ describe("mandatory password change", () => {
     const me = await request(app)
       .get("/api/v1/auth/me")
       .set("Cookie", `lt_session=${token}`);
-    const oldLogin = await request(app).post("/api/v1/auth/login").send({
-      email: "temporary-success@example.com",
-      password: "Temporary-password-123",
-    });
-    const newLogin = await request(app).post("/api/v1/auth/login").send({
-      email: "temporary-success@example.com",
-      password: "Replacement-password-123",
-    });
+    const oldLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
+      .send({
+        email: "temporary-success@example.com",
+        password: "Temporary-password-123",
+      });
+    const newLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://app.example.com")
+      .set("X-CSRF-Token", "1")
+      .send({
+        email: "temporary-success@example.com",
+        password: "Replacement-password-123",
+      });
 
     expect(changed.status).toBe(200);
     expect(changed.body.data).toMatchObject({

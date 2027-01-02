@@ -9,10 +9,12 @@ import {
 import { ApiError } from "../lib/api";
 import {
   getCurrentUser,
+  changePassword,
   login,
   logout,
   type AuthenticatedUser,
   type LoginInput,
+  type PasswordChangeInput,
 } from "../lib/auth-api";
 import { queryKeys } from "../lib/query-keys";
 
@@ -20,7 +22,7 @@ export type SessionState =
   | { status: "loading" }
   | { status: "authenticated"; user: AuthenticatedUser }
   | { status: "unauthenticated" }
-  | { status: "error"; error: unknown };
+  | { status: "error"; error: unknown; retry?: () => void };
 
 export const getSessionState = (
   query: Pick<
@@ -63,7 +65,10 @@ export const useSession = (): SessionState => {
     queryFn: loadSession,
   });
 
-  return getSessionState(query);
+  const state = getSessionState(query);
+  return state.status === "error"
+    ? { ...state, retry: () => void query.refetch() }
+    : state;
 };
 
 export const useLogin = () => {
@@ -86,6 +91,22 @@ export const useLogout = () => {
       const sessionKey = queryKeys.auth.session();
       queryClient.setQueryData<AuthenticatedUser | null>(sessionKey, null);
       return queryClient.invalidateQueries({
+        queryKey: sessionKey,
+        refetchType: "none",
+      });
+    },
+  });
+};
+
+export const useChangePassword = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: PasswordChangeInput) => changePassword(input),
+    onSuccess: async (user) => {
+      const sessionKey = queryKeys.auth.session();
+      queryClient.setQueryData(sessionKey, user);
+      await queryClient.invalidateQueries({
         queryKey: sessionKey,
         refetchType: "none",
       });

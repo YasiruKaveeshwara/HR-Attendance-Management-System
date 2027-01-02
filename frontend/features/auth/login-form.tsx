@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle, LockKeyhole } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -21,7 +20,6 @@ import {
   type LoginFormValues,
   type LoginPayload,
 } from "./login-form-schema";
-import { getPostLoginDestination } from "./login-destination";
 
 const getLoginErrorMessage = (error: unknown): string =>
   error instanceof ApiError
@@ -29,7 +27,6 @@ const getLoginErrorMessage = (error: unknown): string =>
     : "Unable to sign in right now. Please try again.";
 
 export function LoginForm() {
-  const router = useRouter();
   const loginMutation = useLogin();
   const {
     register,
@@ -46,8 +43,7 @@ export function LoginForm() {
     clearErrors("root.server");
 
     try {
-      const user = await loginMutation.mutateAsync(values);
-      router.replace(getPostLoginDestination(user));
+      await loginMutation.mutateAsync(values);
     } catch (error) {
       setError("root.server", {
         type: "server",
@@ -68,7 +64,7 @@ export function LoginForm() {
           </div>
           <div className="space-y-1">
             <CardTitle className="text-2xl font-semibold">
-              Sign in to your account
+              <h1>Sign in to your account</h1>
             </CardTitle>
             <CardDescription>
               Use your work account to access HR &amp; Attendance.

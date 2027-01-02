@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import LoginPage from "../app/(auth)/login/page";
 import { LoginForm } from "../features/auth/login-form";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -18,6 +19,18 @@ const response = (data: unknown, status = 200): Response =>
     headers: { "Content-Type": "application/json" },
   });
 
+const unauthorizedResponse = () =>
+  response(
+    {
+      success: false,
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Authentication is required.",
+      },
+    },
+    401,
+  );
+
 const renderLoginForm = () => {
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
@@ -26,6 +39,21 @@ const renderLoginForm = () => {
   return render(
     <QueryClientProvider client={queryClient}>
       <LoginForm />
+    </QueryClientProvider>,
+  );
+};
+
+const renderLoginPage = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <LoginPage />
     </QueryClientProvider>,
   );
 };
@@ -106,27 +134,31 @@ describe("login form", () => {
       const user = userEvent.setup();
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () =>
-          response({
-            success: true,
-            data: {
-              id: "user-1",
-              fullName: "Example User",
-              email: "person@example.com",
-              role,
-              isActive: true,
-              mustChangePassword,
-            },
-          }),
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input).endsWith("/auth/me")
+            ? unauthorizedResponse()
+            : response({
+                success: true,
+                data: {
+                  id: "user-1",
+                  fullName: "Example User",
+                  email: "person@example.com",
+                  role,
+                  isActive: true,
+                  mustChangePassword,
+                },
+              }),
         ),
       );
-      renderLoginForm();
+      renderLoginPage();
+      await screen.findByRole("button", { name: "Sign in" });
       await fillCredentials(user);
       await user.click(screen.getByRole("button", { name: "Sign in" }));
 
       await waitFor(() => {
         expect(replace).toHaveBeenCalledWith(expectedPath);
       });
+      expect(replace).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -138,9 +170,14 @@ describe("login form", () => {
     });
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => pendingResponse),
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).endsWith("/auth/me")
+          ? Promise.resolve(unauthorizedResponse())
+          : pendingResponse,
+      ),
     );
-    renderLoginForm();
+    renderLoginPage();
+    await screen.findByRole("button", { name: "Sign in" });
     await fillCredentials(user);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -165,5 +202,40 @@ describe("login form", () => {
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith("/employee/attendance");
     });
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("redirects an existing temporary-password session to password change", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        response({
+          success: true,
+          data: {
+            id: "user-1",
+            fullName: "Example User",
+            email: "person@example.com",
+            role: "EMPLOYEE",
+            isActive: true,
+            mustChangePassword: true,
+          },
+        }),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LoginPage />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/change-password");
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Sign in to your account" }),
+    ).toBeNull();
   });
 });

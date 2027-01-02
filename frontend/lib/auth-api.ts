@@ -19,8 +19,21 @@ export interface LoginInput {
   password: string;
 }
 
+export interface PasswordChangeInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export const login = (input: LoginInput): Promise<AuthenticatedUser> =>
   apiRequest("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+export const changePassword = (
+  input: PasswordChangeInput,
+): Promise<AuthenticatedUser> =>
+  apiRequest("/auth/change-password", {
     method: "POST",
     body: JSON.stringify(input),
   });

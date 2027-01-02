@@ -119,7 +119,11 @@ export function ReportFilters({
           </div>
 
           <div className="flex items-end">
-            <Button onClick={applySelection} type="button">
+            <Button
+              className="h-10 w-full sm:w-auto"
+              onClick={applySelection}
+              type="button"
+            >
               View report
             </Button>
           </div>

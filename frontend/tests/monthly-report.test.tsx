@@ -101,11 +101,33 @@ describe("monthly report API integration", () => {
           days: [
             {
               date: "2027-01-02",
-              sessions: [],
-              completedTotalMs: 3600000,
+              sessions: [
+                {
+                  id: "session-1",
+                  checkInAt: "2027-01-02T03:00:00.000Z",
+                  checkOutAt: "2027-01-02T04:00:00.000Z",
+                  durationMs: 3600000,
+                  status: "COMPLETED",
+                },
+                {
+                  id: "session-2",
+                  checkInAt: "2027-01-02T04:30:00.000Z",
+                  checkOutAt: "2027-01-03T04:30:00.000Z",
+                  durationMs: 86400000,
+                  status: "COMPLETED",
+                },
+                {
+                  id: "session-3",
+                  checkInAt: "2027-01-02T08:00:00.000Z",
+                  checkOutAt: undefined,
+                  durationMs: null,
+                  status: "ACTIVE",
+                },
+              ],
+              completedTotalMs: 90000000,
             },
           ],
-          monthlyTotalMs: 3600000,
+          monthlyTotalMs: 90000000,
         },
       });
     });
@@ -114,8 +136,14 @@ describe("monthly report API integration", () => {
     await selectValidReport(user);
 
     expect(await screen.findByText("Report Employee")).toBeTruthy();
-    expect(screen.getByText(/2027-01/)).toBeTruthy();
-    expect(screen.getByText("1 hr")).toBeTruthy();
+    expect(screen.getByLabelText("Status: Active")).toBeTruthy();
+    expect(screen.getAllByText(/2027-01/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Daily completed time/i)).toBeTruthy();
+    expect(screen.getAllByLabelText("Status: Completed").length).toBe(2);
+    expect(screen.getByLabelText("Status: In progress")).toBeTruthy();
+    expect(screen.getAllByText("In progress").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("25 hr").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Monthly completed time/i)).toBeTruthy();
     expect(
       requestedUrls.some(
         (url) =>

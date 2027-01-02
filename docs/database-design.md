@@ -34,6 +34,7 @@ Key fields:
 - `checkInAt`: Backend-generated UTC timestamp.
 - `checkOutAt`: Present only after checkout.
 - `createdAt`, `updatedAt`: Mongoose timestamps.
+- Duration is derived from the check-in and checkout timestamps; it is not stored separately.
 
 Indexes:
 

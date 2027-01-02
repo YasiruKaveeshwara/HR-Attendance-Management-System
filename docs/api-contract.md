@@ -70,6 +70,10 @@ check and does not indicate MongoDB availability.
 use the standard success envelope and include safe user details plus
 `mustChangePassword`; the JWT is not included in JSON.
 
+`GET /api/v1/auth/me` requires a valid active session and returns safe current-user
+fields. `POST /api/v1/auth/logout` is idempotent and clears the authentication
+cookie; it does not depend on the JWT remaining valid.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

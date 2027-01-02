@@ -6,8 +6,12 @@ import { validateRequest } from "../middleware/validate-request.js";
 import { loginSchema } from "../schemas/auth.js";
 import { loginUser } from "../services/auth-service.js";
 import type { AuthCookieOptions } from "../utils/cookie.js";
-import { setAuthCookie } from "../utils/cookie.js";
+import { clearAuthCookie, setAuthCookie } from "../utils/cookie.js";
 import type { AuthTokenOptions } from "../utils/token.js";
+import {
+  authenticate,
+  type AuthenticatedRequest,
+} from "../middleware/authenticate.js";
 
 export interface AuthRouterOptions {
   token: AuthTokenOptions;
@@ -59,6 +63,27 @@ export const createAuthRouter = (options: AuthRouterOptions): Router => {
     validateRequest({ body: loginSchema }),
     loginHandler,
   );
+
+  const meHandler: RequestHandler = (request, response) => {
+    const authRequest = request as typeof request & AuthenticatedRequest;
+    response
+      .status(200)
+      .json(successResponse(authRequest.authUser, "Current user."));
+  };
+
+  router.get(
+    "/auth/me",
+    authenticate({ token: options.token, cookieName: options.cookie.name }),
+    meHandler,
+  );
+
+  const logoutHandler: RequestHandler = (_request, response) => {
+    // Logout is idempotent: clearing a missing cookie is still a successful logout.
+    clearAuthCookie(response, options.cookie);
+    response.status(200).json(successResponse({ loggedOut: true }));
+  };
+
+  router.post("/auth/logout", logoutHandler);
 
   return router;
 };

@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createEmployeeRouter } from "./routes/employees.js";
+import { createAttendanceRouter } from "./routes/attendance.js";
 import {
   connectDatabase,
   DatabaseConnectionError,
@@ -76,6 +77,15 @@ const startServer = async (): Promise<void> => {
         },
         cookieName: environment.cookieName,
         bcryptRounds: environment.bcryptRounds,
+      }),
+      createAttendanceRouter({
+        token: {
+          secret: environment.jwtSecret,
+          issuer: environment.jwtIssuer,
+          audience: environment.jwtAudience,
+          expiresIn: environment.jwtExpiresIn,
+        },
+        cookieName: environment.cookieName,
       }),
     ],
   });

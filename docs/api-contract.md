@@ -119,6 +119,11 @@ has an active attendance session and is repeat-safe after deactivation.
 - Checkout without an active session is rejected.
 - Multiple completed sessions may exist on one local day.
 
+`POST /api/v1/attendance/check-in` requires an active `EMPLOYEE` whose
+password change is complete. It accepts no fields and creates the session using
+the backend server timestamp. A second active session returns
+`ATTENDANCE_ALREADY_ACTIVE`.
+
 ## Reporting
 
 The report endpoint accepts a MongoDB employee ID and `YYYY-MM` month. It returns the employee summary, timezone, local daily sessions, completed daily totals, and monthly completed total.

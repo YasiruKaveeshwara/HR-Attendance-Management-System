@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { EmptyState } from "./empty-state";
-import { ErrorState } from "./error-state";
-import { LoadingState } from "./loading-state";
-import { PageHeader } from "./page-header";
-import { StatusBadge } from "./status-badge";
+import { EmptyState } from "../components/empty-state";
+import { ErrorState } from "../components/error-state";
+import { LoadingState } from "../components/loading-state";
+import { PageHeader } from "../components/page-header";
+import { StatusBadge } from "../components/status-badge";
 
 describe("shared UI states", () => {
   it("renders a page header with title and description", () => {

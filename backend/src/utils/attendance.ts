@@ -147,10 +147,27 @@ export const getLocalMonthBounds = (
   timeZone: string,
 ): LocalTimeBounds => {
   const parts = getLocalDateParts(date, timeZone);
-  const next = new Date(Date.UTC(parts.year, parts.month, 1));
+  return getLocalMonthBoundsForMonth(parts.year, parts.month, timeZone);
+};
 
+export const getLocalMonthBoundsForMonth = (
+  year: number,
+  month: number,
+  timeZone: string,
+): LocalTimeBounds => {
+  if (
+    !Number.isInteger(year) ||
+    year < 1 ||
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12
+  ) {
+    throw new AttendanceTimeError("The supplied month is invalid.");
+  }
+
+  const next = new Date(Date.UTC(year, month, 1));
   return {
-    startUtc: getUtcForLocalMidnight(parts.year, parts.month, 1, timeZone),
+    startUtc: getUtcForLocalMidnight(year, month, 1, timeZone),
     endUtc: getUtcForLocalMidnight(
       next.getUTCFullYear(),
       next.getUTCMonth() + 1,

@@ -15,6 +15,7 @@
 - Employee creation and deactivation.
 - Check-in/check-out and multiple sessions per day.
 - Monthly report aggregation.
+- Repeated state transitions and concurrent check-in/check-out constraints.
 
 ## API tests
 

@@ -2,8 +2,11 @@ import { Router, type RequestHandler } from "express";
 import { authenticate } from "../middleware/authenticate.js";
 import { authorize, requirePasswordChanged } from "../middleware/authorize.js";
 import { validateRequest } from "../middleware/validate-request.js";
-import { checkInSchema } from "../schemas/attendance.js";
-import { checkInEmployee } from "../services/attendance-service.js";
+import { checkInSchema, checkOutSchema } from "../schemas/attendance.js";
+import {
+  checkInEmployee,
+  checkOutEmployee,
+} from "../services/attendance-service.js";
 import { successResponse } from "../http/api-response.js";
 import type { AuthTokenOptions } from "../utils/token.js";
 import type { AuthenticatedRequest } from "../middleware/authenticate.js";
@@ -45,6 +48,35 @@ export const createAttendanceRouter = (
     requirePasswordChanged,
     validateRequest({ body: checkInSchema }),
     checkInHandler,
+  );
+
+  const checkOutHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const authRequest = request as typeof request & AuthenticatedRequest;
+      if (authRequest.authUser === undefined) {
+        throw new AppError(
+          401,
+          ERROR_CODES.unauthorized,
+          "Authentication is required.",
+        );
+      }
+
+      const session = await checkOutEmployee(authRequest.authUser.id);
+      response
+        .status(200)
+        .json(successResponse(session, "Check-out recorded."));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.post(
+    "/attendance/check-out",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("EMPLOYEE"),
+    requirePasswordChanged,
+    validateRequest({ body: checkOutSchema }),
+    checkOutHandler,
   );
 
   return router;

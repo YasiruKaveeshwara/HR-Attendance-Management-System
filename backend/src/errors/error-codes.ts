@@ -7,6 +7,7 @@ export const ERROR_CODES = {
   passwordNotChanged: "PASSWORD_NOT_CHANGED",
   requestProtectionRejected: "REQUEST_PROTECTION_REJECTED",
   attendanceAlreadyActive: "ATTENDANCE_ALREADY_ACTIVE",
+  attendanceNotActive: "ATTENDANCE_NOT_ACTIVE",
   tooManyRequests: "TOO_MANY_REQUESTS",
   passwordChangeRequired: "PASSWORD_CHANGE_REQUIRED",
   conflict: "CONFLICT",

@@ -124,6 +124,10 @@ password change is complete. It accepts no fields and creates the session using
 the backend server timestamp. A second active session returns
 `ATTENDANCE_ALREADY_ACTIVE`.
 
+`POST /api/v1/attendance/check-out` requires an active `EMPLOYEE` session and
+accepts no fields. It atomically closes exactly one active session and returns
+the checkout timestamp and completed duration in milliseconds.
+
 ## Reporting
 
 The report endpoint accepts a MongoDB employee ID and `YYYY-MM` month. It returns the employee summary, timezone, local daily sessions, completed daily totals, and monthly completed total.

@@ -3,6 +3,7 @@ export const ERROR_CODES = {
   validationError: "VALIDATION_ERROR",
   unauthorized: "UNAUTHORIZED",
   forbidden: "FORBIDDEN",
+  passwordChangeRequired: "PASSWORD_CHANGE_REQUIRED",
   conflict: "CONFLICT",
   invalidToken: "INVALID_TOKEN",
   requestBodyTooLarge: "REQUEST_BODY_TOO_LARGE",

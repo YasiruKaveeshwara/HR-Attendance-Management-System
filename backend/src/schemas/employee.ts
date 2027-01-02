@@ -17,3 +17,14 @@ export const createEmployeeSchema = z
   .strict();
 
 export type CreateEmployeeInput = z.output<typeof createEmployeeSchema>;
+
+export const listEmployeesSchema = z
+  .object({
+    search: z.string().trim().max(100).optional(),
+    status: z.enum(["active", "inactive", "all"]).optional().default("all"),
+    page: z.coerce.number().int().min(1).optional().default(1),
+    limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  })
+  .strict();
+
+export type ListEmployeesInput = z.output<typeof listEmployeesSchema>;

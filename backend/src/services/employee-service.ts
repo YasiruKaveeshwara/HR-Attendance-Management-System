@@ -3,10 +3,8 @@ import { AppError } from "../errors/app-error.js";
 import { ERROR_CODES } from "../errors/error-codes.js";
 import { UserModel } from "../models/user.js";
 import type { CreateEmployeeInput } from "../schemas/employee.js";
-import {
-  generateTemporaryPassword,
-  hashPassword,
-} from "../utils/password.js";
+import type { ListEmployeesInput } from "../schemas/employee.js";
+import { generateTemporaryPassword, hashPassword } from "../utils/password.js";
 
 export interface CreateEmployeeOptions {
   bcryptRounds: number;
@@ -26,6 +24,32 @@ export interface CreatedEmployee {
   mustChangePassword: true;
   temporaryPassword: string;
 }
+
+export interface EmployeeListItem {
+  id: string;
+  employeeCode?: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  department?: string;
+  designation?: string;
+  role: "EMPLOYEE";
+  isActive: boolean;
+  mustChangePassword: boolean;
+}
+
+export interface EmployeeListResult {
+  employees: EmployeeListItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const generateEmployeeCode = (): string =>
   `EMP-${randomBytes(3).toString("hex").toUpperCase()}`;
@@ -93,7 +117,11 @@ export const createEmployee = async (
         throw error;
       }
 
-      if (typeof error === "object" && error !== null && "keyPattern" in error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "keyPattern" in error
+      ) {
         const keyPattern = error.keyPattern;
         if (
           typeof keyPattern === "object" &&
@@ -115,4 +143,54 @@ export const createEmployee = async (
     ERROR_CODES.conflict,
     "A unique employee code could not be generated.",
   );
+};
+
+export const listEmployees = async (
+  input: ListEmployeesInput,
+): Promise<EmployeeListResult> => {
+  const filter: Record<string, unknown> = { role: "EMPLOYEE" };
+
+  if (input.status !== "all") {
+    filter.isActive = input.status === "active";
+  }
+  if (input.search !== undefined && input.search.length > 0) {
+    filter.fullName = {
+      $regex: escapeRegex(input.search),
+      $options: "i",
+    };
+  }
+
+  const skip = (input.page - 1) * input.limit;
+  const [employees, total] = await Promise.all([
+    UserModel.find(filter)
+      .select(
+        "_id employeeCode fullName email phone department designation role isActive mustChangePassword",
+      )
+      .sort({ fullName: 1, _id: 1 })
+      .skip(skip)
+      .limit(input.limit)
+      .lean(),
+    UserModel.countDocuments(filter),
+  ]);
+
+  return {
+    employees: employees.map((employee) => ({
+      id: String(employee._id),
+      employeeCode: employee.employeeCode,
+      fullName: employee.fullName,
+      email: employee.email,
+      phone: employee.phone,
+      department: employee.department,
+      designation: employee.designation,
+      role: "EMPLOYEE",
+      isActive: employee.isActive,
+      mustChangePassword: employee.mustChangePassword,
+    })),
+    pagination: {
+      page: input.page,
+      limit: input.limit,
+      total,
+      totalPages: Math.ceil(total / input.limit),
+    },
+  };
 };

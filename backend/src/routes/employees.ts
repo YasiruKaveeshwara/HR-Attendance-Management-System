@@ -1,12 +1,12 @@
 import { Router, type RequestHandler } from "express";
 import { authenticate } from "../middleware/authenticate.js";
-import {
-  authorize,
-  requirePasswordChanged,
-} from "../middleware/authorize.js";
+import { authorize, requirePasswordChanged } from "../middleware/authorize.js";
 import { validateRequest } from "../middleware/validate-request.js";
-import { createEmployeeSchema } from "../schemas/employee.js";
-import { createEmployee } from "../services/employee-service.js";
+import {
+  createEmployeeSchema,
+  listEmployeesSchema,
+} from "../schemas/employee.js";
+import { createEmployee, listEmployees } from "../services/employee-service.js";
 import { successResponse } from "../http/api-response.js";
 import type { AuthTokenOptions } from "../utils/token.js";
 
@@ -28,9 +28,7 @@ export const createEmployeeRouter = (
       const employee = await createEmployee(validated.body, {
         bcryptRounds: options.bcryptRounds,
       });
-      response
-        .status(201)
-        .json(successResponse(employee, "Employee created."));
+      response.status(201).json(successResponse(employee, "Employee created."));
     } catch (error) {
       next(error);
     }
@@ -43,6 +41,27 @@ export const createEmployeeRouter = (
     requirePasswordChanged,
     validateRequest({ body: createEmployeeSchema }),
     createHandler,
+  );
+
+  const listHandler: RequestHandler = async (_request, response, next) => {
+    try {
+      const validated = response.locals.validated as {
+        query: Parameters<typeof listEmployees>[0];
+      };
+      const result = await listEmployees(validated.query);
+      response.status(200).json(successResponse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.get(
+    "/admin/employees",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("ADMIN"),
+    requirePasswordChanged,
+    validateRequest({ query: listEmployeesSchema }),
+    listHandler,
   );
 
   return router;

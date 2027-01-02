@@ -87,6 +87,10 @@ characters and must not be reused. Success clears `mustChangePassword`.
 creates an active employee with `mustChangePassword=true` and returns the
 generated employee code plus the one-time temporary password.
 
+`GET /api/v1/admin/employees` requires an active `ADMIN` session and accepts
+`search`, `status` (`active`, `inactive`, or `all`), `page`, and `limit`
+(maximum 100). It returns safe employee DTOs and bounded pagination metadata.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

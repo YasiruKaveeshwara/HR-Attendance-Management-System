@@ -132,6 +132,11 @@ the checkout timestamp and completed duration in milliseconds.
 returns the organization-local date, active session, completed sessions, and
 completed total in milliseconds. Active elapsed time is excluded from the total.
 
+`GET /api/v1/attendance/me/history` requires an active `EMPLOYEE` session and
+accepts `page`, `limit` (maximum 100), and inclusive organization-local
+`from`/`to` date keys. Records are sorted newest check-in first and are filtered
+only to the authenticated employee.
+
 ## Reporting
 
 The report endpoint accepts a MongoDB employee ID and `YYYY-MM` month. It returns the employee summary, timezone, local daily sessions, completed daily totals, and monthly completed total.

@@ -2,11 +2,16 @@ import { Router, type RequestHandler } from "express";
 import { authenticate } from "../middleware/authenticate.js";
 import { authorize, requirePasswordChanged } from "../middleware/authorize.js";
 import { validateRequest } from "../middleware/validate-request.js";
-import { checkInSchema, checkOutSchema } from "../schemas/attendance.js";
+import {
+  attendanceHistorySchema,
+  checkInSchema,
+  checkOutSchema,
+} from "../schemas/attendance.js";
 import {
   checkInEmployee,
   checkOutEmployee,
   getTodayAttendance,
+  getAttendanceHistory,
 } from "../services/attendance-service.js";
 import { successResponse } from "../http/api-response.js";
 import type { AuthTokenOptions } from "../utils/token.js";
@@ -108,6 +113,40 @@ export const createAttendanceRouter = (
     authorize("EMPLOYEE"),
     requirePasswordChanged,
     todayHandler,
+  );
+
+  const historyHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const authRequest = request as typeof request & AuthenticatedRequest;
+      if (authRequest.authUser === undefined) {
+        throw new AppError(
+          401,
+          ERROR_CODES.unauthorized,
+          "Authentication is required.",
+        );
+      }
+
+      const validated = response.locals.validated as {
+        query: Parameters<typeof getAttendanceHistory>[2];
+      };
+      const history = await getAttendanceHistory(
+        authRequest.authUser.id,
+        options.appTimeZone ?? "Asia/Colombo",
+        validated.query,
+      );
+      response.status(200).json(successResponse(history));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.get(
+    "/attendance/me/history",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("EMPLOYEE"),
+    requirePasswordChanged,
+    validateRequest({ query: attendanceHistorySchema }),
+    historyHandler,
   );
 
   return router;

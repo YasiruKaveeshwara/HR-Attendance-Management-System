@@ -6,6 +6,7 @@ import {
   getAttendanceStatus,
   getLocalDayBounds,
 } from "../utils/attendance.js";
+import type { AttendanceHistoryInput } from "../schemas/attendance.js";
 
 export interface CheckInResult {
   id: string;
@@ -37,6 +38,25 @@ export interface TodayAttendanceSummary {
   activeSession: TodayAttendanceSession | null;
   completedSessions: TodayAttendanceSession[];
   completedTotalMs: number;
+}
+
+export interface AttendanceHistoryItem {
+  id: string;
+  employeeId: string;
+  checkInAt: Date;
+  checkOutAt?: Date;
+  durationMs: number;
+  status: "ACTIVE" | "COMPLETED";
+}
+
+export interface AttendanceHistoryResult {
+  sessions: AttendanceHistoryItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 const isDuplicateKeyError = (error: unknown): boolean =>
@@ -200,5 +220,69 @@ export const getTodayAttendance = async (
     activeSession,
     completedSessions,
     completedTotalMs,
+  };
+};
+
+const dateKeyToUtcNoon = (dateKey: string): Date => {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0, 0));
+};
+
+export const getAttendanceHistory = async (
+  employeeId: string,
+  timeZone: string,
+  input: AttendanceHistoryInput,
+): Promise<AttendanceHistoryResult> => {
+  const filter: Record<string, unknown> = { employee: employeeId };
+
+  if (input.from !== undefined || input.to !== undefined) {
+    const bounds: Record<string, Date> = {};
+    if (input.from !== undefined) {
+      bounds.$gte = getLocalDayBounds(
+        dateKeyToUtcNoon(input.from),
+        timeZone,
+      ).startUtc;
+    }
+    if (input.to !== undefined) {
+      bounds.$lt = getLocalDayBounds(
+        dateKeyToUtcNoon(input.to),
+        timeZone,
+      ).endUtc;
+    }
+    filter.checkInAt = bounds;
+  }
+
+  const skip = (input.page - 1) * input.limit;
+  const [sessions, total] = await Promise.all([
+    AttendanceSessionModel.find(filter)
+      .sort({ checkInAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(input.limit)
+      .lean(),
+    AttendanceSessionModel.countDocuments(filter),
+  ]);
+
+  return {
+    sessions: sessions.map((session) => {
+      const status = getAttendanceStatus(session);
+      const durationMs =
+        status === "COMPLETED"
+          ? calculateCompletedDurationMs(session.checkInAt, session.checkOutAt)
+          : 0;
+      return {
+        id: String(session._id),
+        employeeId: String(session.employee),
+        checkInAt: session.checkInAt,
+        checkOutAt: session.checkOutAt,
+        durationMs,
+        status,
+      };
+    }),
+    pagination: {
+      page: input.page,
+      limit: input.limit,
+      total,
+      totalPages: Math.ceil(total / input.limit),
+    },
   };
 };

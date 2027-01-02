@@ -2,8 +2,12 @@ import { randomBytes } from "node:crypto";
 import { AppError } from "../errors/app-error.js";
 import { ERROR_CODES } from "../errors/error-codes.js";
 import { UserModel } from "../models/user.js";
+import { AttendanceSessionModel } from "../models/attendance-session.js";
 import type { CreateEmployeeInput } from "../schemas/employee.js";
-import type { ListEmployeesInput } from "../schemas/employee.js";
+import type {
+  ListEmployeesInput,
+  UpdateEmployeeInput,
+} from "../schemas/employee.js";
 import { generateTemporaryPassword, hashPassword } from "../utils/password.js";
 
 export interface CreateEmployeeOptions {
@@ -222,6 +226,111 @@ export const getEmployeeProfile = async (
 
   if (employee === null) {
     throw new AppError(404, ERROR_CODES.notFound, "Employee was not found.");
+  }
+
+  return {
+    id: String(employee._id),
+    employeeCode: employee.employeeCode,
+    fullName: employee.fullName,
+    email: employee.email,
+    phone: employee.phone,
+    department: employee.department,
+    designation: employee.designation,
+    role: "EMPLOYEE",
+    isActive: employee.isActive,
+    mustChangePassword: employee.mustChangePassword,
+  };
+};
+
+export const updateEmployee = async (
+  employeeId: string,
+  input: UpdateEmployeeInput,
+): Promise<EmployeeProfile> => {
+  if (input.email !== undefined) {
+    const duplicate = await UserModel.findOne({
+      _id: { $ne: employeeId },
+      email: input.email,
+    })
+      .select("_id")
+      .lean();
+    if (duplicate !== null) {
+      throw new AppError(
+        409,
+        ERROR_CODES.conflict,
+        "An account with this email already exists.",
+      );
+    }
+  }
+
+  try {
+    const employee = await UserModel.findOneAndUpdate(
+      { _id: employeeId, role: "EMPLOYEE" },
+      { $set: input },
+      { returnDocument: "after", runValidators: true },
+    )
+      .select(
+        "_id employeeCode fullName email phone department designation role isActive mustChangePassword",
+      )
+      .lean();
+
+    if (employee === null) {
+      throw new AppError(404, ERROR_CODES.notFound, "Employee was not found.");
+    }
+
+    return {
+      id: String(employee._id),
+      employeeCode: employee.employeeCode,
+      fullName: employee.fullName,
+      email: employee.email,
+      phone: employee.phone,
+      department: employee.department,
+      designation: employee.designation,
+      role: "EMPLOYEE",
+      isActive: employee.isActive,
+      mustChangePassword: employee.mustChangePassword,
+    };
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new AppError(
+        409,
+        ERROR_CODES.conflict,
+        "An account with this email already exists.",
+      );
+    }
+    throw error;
+  }
+};
+
+export const deactivateEmployee = async (
+  employeeId: string,
+): Promise<EmployeeProfile> => {
+  const employee = await UserModel.findOne({
+    _id: employeeId,
+    role: "EMPLOYEE",
+  }).select(
+    "_id employeeCode fullName email phone department designation role isActive mustChangePassword",
+  );
+
+  if (employee === null) {
+    throw new AppError(404, ERROR_CODES.notFound, "Employee was not found.");
+  }
+
+  if (employee.isActive) {
+    // A session without checkout is active and prevents account deactivation.
+    const activeSession = await AttendanceSessionModel.exists({
+      employee: employeeId,
+      checkOutAt: { $exists: false },
+    });
+    if (activeSession !== null) {
+      throw new AppError(
+        409,
+        ERROR_CODES.conflict,
+        "The employee must check out before deactivation.",
+      );
+    }
+
+    employee.isActive = false;
+    await employee.save();
   }
 
   return {

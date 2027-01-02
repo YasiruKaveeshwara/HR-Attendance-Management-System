@@ -95,6 +95,15 @@ generated employee code plus the one-time temporary password.
 accepts a valid MongoDB ObjectId, and returns one employee profile. Missing
 employees and admin targets use the same 404 response.
 
+`PATCH /api/v1/admin/employees/:employeeId` requires an active `ADMIN` session
+and accepts only `fullName`, `email`, `phone`, `department`, and `designation`.
+It rejects empty bodies, forbidden security fields, duplicate emails, and
+missing/non-employee targets.
+
+`PATCH /api/v1/admin/employees/:employeeId/deactivate` requires an active
+`ADMIN` session and soft-deactivates an employee. It returns 409 if the employee
+has an active attendance session and is repeat-safe after deactivation.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

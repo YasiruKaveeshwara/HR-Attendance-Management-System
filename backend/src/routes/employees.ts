@@ -6,11 +6,14 @@ import {
   createEmployeeSchema,
   employeeProfileParamsSchema,
   listEmployeesSchema,
+  updateEmployeeSchema,
 } from "../schemas/employee.js";
 import {
   createEmployee,
+  deactivateEmployee,
   getEmployeeProfile,
   listEmployees,
+  updateEmployee,
 } from "../services/employee-service.js";
 import { successResponse } from "../http/api-response.js";
 import type { AuthTokenOptions } from "../utils/token.js";
@@ -88,6 +91,57 @@ export const createEmployeeRouter = (
     requirePasswordChanged,
     validateRequest({ params: employeeProfileParamsSchema }),
     profileHandler,
+  );
+
+  const updateHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const validated = response.locals.validated as {
+        params: { employeeId: string };
+        body: Parameters<typeof updateEmployee>[1];
+      };
+      const employee = await updateEmployee(
+        validated.params.employeeId,
+        validated.body,
+      );
+      response.status(200).json(successResponse(employee, "Employee updated."));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.patch(
+    "/admin/employees/:employeeId",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("ADMIN"),
+    requirePasswordChanged,
+    validateRequest({
+      params: employeeProfileParamsSchema,
+      body: updateEmployeeSchema,
+    }),
+    updateHandler,
+  );
+
+  const deactivateHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const validated = response.locals.validated as {
+        params: { employeeId: string };
+      };
+      const employee = await deactivateEmployee(validated.params.employeeId);
+      response
+        .status(200)
+        .json(successResponse(employee, "Employee deactivated."));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.patch(
+    "/admin/employees/:employeeId/deactivate",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("ADMIN"),
+    requirePasswordChanged,
+    validateRequest({ params: employeeProfileParamsSchema }),
+    deactivateHandler,
   );
 
   return router;

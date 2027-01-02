@@ -40,3 +40,25 @@ export const employeeProfileParamsSchema = z
 export type EmployeeProfileParams = z.output<
   typeof employeeProfileParamsSchema
 >;
+
+export const updateEmployeeSchema = z
+  .object({
+    fullName: z.string().trim().min(1).max(120).optional(),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    phone: z
+      .string()
+      .trim()
+      .min(1)
+      .max(32)
+      .regex(/^\+?[0-9 ()-]+$/, "must contain a valid phone number")
+      .optional(),
+    department: z.string().trim().min(1).max(100).optional(),
+    designation: z.string().trim().min(1).max(100).optional(),
+  })
+  .strict()
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "at least one editable field is required",
+  );
+
+export type UpdateEmployeeInput = z.output<typeof updateEmployeeSchema>;

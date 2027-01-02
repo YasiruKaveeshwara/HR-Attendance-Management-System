@@ -52,6 +52,13 @@ export interface CreateEmployeeInput {
   designation: string;
 }
 
+export type UpdateEmployeeInput = Partial<
+  Pick<
+    EmployeeProfile,
+    "fullName" | "email" | "phone" | "department" | "designation"
+  >
+>;
+
 export interface CreatedEmployee extends EmployeeListItem {
   employeeCode: string;
   department: string;
@@ -86,3 +93,22 @@ export const createEmployee = (
     method: "POST",
     body: JSON.stringify(input),
   });
+
+export const updateEmployee = (
+  employeeId: string,
+  input: UpdateEmployeeInput,
+): Promise<EmployeeProfile> =>
+  apiRequest(`/admin/employees/${encodeURIComponent(employeeId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+
+export const deactivateEmployee = (
+  employeeId: string,
+): Promise<EmployeeProfile> =>
+  apiRequest(
+    `/admin/employees/${encodeURIComponent(employeeId)}/deactivate`,
+    {
+      method: "PATCH",
+    },
+  );

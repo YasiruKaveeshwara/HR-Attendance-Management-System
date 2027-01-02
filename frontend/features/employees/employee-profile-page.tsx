@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 import { ApiError } from "../../lib/api";
+import { EmployeeDeactivationAction } from "./employee-deactivation-action";
 import { useEmployeeProfile } from "./use-employee-profile";
 
 const getOptionalValue = (value: string | undefined): string =>
@@ -34,12 +35,27 @@ export function EmployeeProfilePage({ employeeId }: { employeeId: string }) {
     <div className="space-y-6">
       <PageHeader
         actions={
-          <Link
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            href="/admin/employees"
-          >
-            Back to employees
-          </Link>
+          <div className="flex gap-4">
+            {employee && (
+              <>
+                <Link
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  href={`/admin/employees/${encodeURIComponent(employee.id)}/edit`}
+                >
+                  Edit employee
+                </Link>
+                {employee.isActive && (
+                  <EmployeeDeactivationAction employee={employee} />
+                )}
+              </>
+            )}
+            <Link
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              href="/admin/employees"
+            >
+              Back to employees
+            </Link>
+          </div>
         }
         description="Review the employee's contact and employment details."
         title="Employee profile"

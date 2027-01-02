@@ -72,6 +72,18 @@ describe("admin employee profile", () => {
       expect(screen.getByText("Operations")).toBeTruthy();
       expect(screen.getByText("Coordinator")).toBeTruthy();
       expect(
+        screen.getByRole("link", { name: "Edit employee" }).getAttribute("href"),
+      ).toBe("/admin/employees/employee-1/edit");
+      if (isActive) {
+        expect(
+          screen.getByRole("button", { name: "Deactivate employee" }),
+        ).toBeTruthy();
+      } else {
+        expect(
+          screen.queryByRole("button", { name: "Deactivate employee" }),
+        ).toBeNull();
+      }
+      expect(
         screen.getByLabelText(`Status: ${isActive ? "Active" : "Inactive"}`),
       ).toBeTruthy();
       expect(screen.queryByText("must-not-be-shown")).toBeNull();

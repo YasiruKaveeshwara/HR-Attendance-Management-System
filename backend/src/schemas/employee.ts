@@ -1,0 +1,19 @@
+import { z } from "zod";
+
+export const createEmployeeSchema = z
+  .object({
+    fullName: z.string().trim().min(1).max(120),
+    email: z.string().trim().toLowerCase().email().max(254),
+    phone: z
+      .string()
+      .trim()
+      .min(1)
+      .max(32)
+      .regex(/^\+?[0-9 ()-]+$/, "must contain a valid phone number")
+      .optional(),
+    department: z.string().trim().min(1).max(100),
+    designation: z.string().trim().min(1).max(100),
+  })
+  .strict();
+
+export type CreateEmployeeInput = z.output<typeof createEmployeeSchema>;

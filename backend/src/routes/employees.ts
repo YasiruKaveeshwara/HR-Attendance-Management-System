@@ -1,0 +1,49 @@
+import { Router, type RequestHandler } from "express";
+import { authenticate } from "../middleware/authenticate.js";
+import {
+  authorize,
+  requirePasswordChanged,
+} from "../middleware/authorize.js";
+import { validateRequest } from "../middleware/validate-request.js";
+import { createEmployeeSchema } from "../schemas/employee.js";
+import { createEmployee } from "../services/employee-service.js";
+import { successResponse } from "../http/api-response.js";
+import type { AuthTokenOptions } from "../utils/token.js";
+
+export interface EmployeeRouterOptions {
+  token: AuthTokenOptions;
+  cookieName: string;
+  bcryptRounds: number;
+}
+
+export const createEmployeeRouter = (
+  options: EmployeeRouterOptions,
+): Router => {
+  const router = Router();
+  const createHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const validated = response.locals.validated as {
+        body: Parameters<typeof createEmployee>[0];
+      };
+      const employee = await createEmployee(validated.body, {
+        bcryptRounds: options.bcryptRounds,
+      });
+      response
+        .status(201)
+        .json(successResponse(employee, "Employee created."));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.post(
+    "/admin/employees",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("ADMIN"),
+    requirePasswordChanged,
+    validateRequest({ body: createEmployeeSchema }),
+    createHandler,
+  );
+
+  return router;
+};

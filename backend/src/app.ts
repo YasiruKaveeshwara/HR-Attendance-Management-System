@@ -18,6 +18,7 @@ interface AppOptions {
   apiPrefix?: string;
   frontendOrigin?: string;
   apiRouter?: Router;
+  apiRouters?: Router[];
 }
 
 const requestRoute = (request: Request): string => {
@@ -80,6 +81,9 @@ export const createApp = (options: AppOptions = {}): express.Express => {
   });
 
   application.use(apiPrefix, options.apiRouter ?? express.Router());
+  for (const router of options.apiRouters ?? []) {
+    application.use(apiPrefix, router);
+  }
   application.use((_request, response) => {
     response
       .status(404)

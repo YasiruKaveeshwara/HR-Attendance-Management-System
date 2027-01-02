@@ -82,6 +82,11 @@ cookie; it does not depend on the JWT remaining valid.
 `currentPassword` and `newPassword`. The new password must contain at least 12
 characters and must not be reused. Success clears `mustChangePassword`.
 
+`POST /api/v1/admin/employees` requires an active `ADMIN` session and accepts
+`fullName`, `email`, optional `phone`, `department`, and `designation`. It
+creates an active employee with `mustChangePassword=true` and returns the
+generated employee code plus the one-time temporary password.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

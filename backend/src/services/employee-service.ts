@@ -48,6 +48,19 @@ export interface EmployeeListResult {
   };
 }
 
+export interface EmployeeProfile {
+  id: string;
+  employeeCode?: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  department?: string;
+  designation?: string;
+  role: "EMPLOYEE";
+  isActive: boolean;
+  mustChangePassword: boolean;
+}
+
 const escapeRegex = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -192,5 +205,35 @@ export const listEmployees = async (
       total,
       totalPages: Math.ceil(total / input.limit),
     },
+  };
+};
+
+export const getEmployeeProfile = async (
+  employeeId: string,
+): Promise<EmployeeProfile> => {
+  const employee = await UserModel.findOne({
+    _id: employeeId,
+    role: "EMPLOYEE",
+  })
+    .select(
+      "_id employeeCode fullName email phone department designation role isActive mustChangePassword",
+    )
+    .lean();
+
+  if (employee === null) {
+    throw new AppError(404, ERROR_CODES.notFound, "Employee was not found.");
+  }
+
+  return {
+    id: String(employee._id),
+    employeeCode: employee.employeeCode,
+    fullName: employee.fullName,
+    email: employee.email,
+    phone: employee.phone,
+    department: employee.department,
+    designation: employee.designation,
+    role: "EMPLOYEE",
+    isActive: employee.isActive,
+    mustChangePassword: employee.mustChangePassword,
   };
 };

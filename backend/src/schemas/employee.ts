@@ -28,3 +28,15 @@ export const listEmployeesSchema = z
   .strict();
 
 export type ListEmployeesInput = z.output<typeof listEmployeesSchema>;
+
+export const employeeProfileParamsSchema = z
+  .object({
+    employeeId: z
+      .string()
+      .regex(/^[a-fA-F0-9]{24}$/, "must be a valid MongoDB ObjectId"),
+  })
+  .strict();
+
+export type EmployeeProfileParams = z.output<
+  typeof employeeProfileParamsSchema
+>;

@@ -91,6 +91,10 @@ generated employee code plus the one-time temporary password.
 `search`, `status` (`active`, `inactive`, or `all`), `page`, and `limit`
 (maximum 100). It returns safe employee DTOs and bounded pagination metadata.
 
+`GET /api/v1/admin/employees/:employeeId` requires an active `ADMIN` session,
+accepts a valid MongoDB ObjectId, and returns one employee profile. Missing
+employees and admin targets use the same 404 response.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

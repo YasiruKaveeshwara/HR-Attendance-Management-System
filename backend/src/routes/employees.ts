@@ -4,9 +4,14 @@ import { authorize, requirePasswordChanged } from "../middleware/authorize.js";
 import { validateRequest } from "../middleware/validate-request.js";
 import {
   createEmployeeSchema,
+  employeeProfileParamsSchema,
   listEmployeesSchema,
 } from "../schemas/employee.js";
-import { createEmployee, listEmployees } from "../services/employee-service.js";
+import {
+  createEmployee,
+  getEmployeeProfile,
+  listEmployees,
+} from "../services/employee-service.js";
 import { successResponse } from "../http/api-response.js";
 import type { AuthTokenOptions } from "../utils/token.js";
 
@@ -62,6 +67,27 @@ export const createEmployeeRouter = (
     requirePasswordChanged,
     validateRequest({ query: listEmployeesSchema }),
     listHandler,
+  );
+
+  const profileHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const validated = response.locals.validated as {
+        params: { employeeId: string };
+      };
+      const profile = await getEmployeeProfile(validated.params.employeeId);
+      response.status(200).json(successResponse(profile));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.get(
+    "/admin/employees/:employeeId",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("ADMIN"),
+    requirePasswordChanged,
+    validateRequest({ params: employeeProfileParamsSchema }),
+    profileHandler,
   );
 
   return router;

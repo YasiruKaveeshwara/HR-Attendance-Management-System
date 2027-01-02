@@ -110,3 +110,17 @@ Run these scripts from the respective application directory (`frontend/` or `bac
 
 Use `npm ci` in each application directory to install exactly the versions in its lockfile.
 The backend uses Jest for `npm test`; the frontend uses Vitest.
+
+## Seed the initial administrator
+
+From `backend/`, configure `SEED_ADMIN_NAME`, `SEED_ADMIN_EMAIL`, and
+`SEED_ADMIN_PASSWORD` in `backend/.env`, then run:
+
+```powershell
+npm run seed:admin
+```
+
+The command is safe to run repeatedly. It creates the active administrator only
+when the normalized email does not already exist and never overwrites an existing
+password. Rotate the seed password after first login and remove the seed password
+from local shell history when practical.

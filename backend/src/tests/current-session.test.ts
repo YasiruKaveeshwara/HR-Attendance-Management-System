@@ -37,6 +37,7 @@ const createSessionApp = () =>
       cookie: cookieOptions,
       loginRateLimitWindowMs: 900000,
       loginRateLimitMax: 10,
+      bcryptRounds: 10,
     }),
   });
 

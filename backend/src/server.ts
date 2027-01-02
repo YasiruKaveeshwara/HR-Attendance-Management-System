@@ -59,6 +59,7 @@ const startServer = async (): Promise<void> => {
     },
     loginRateLimitWindowMs: environment.loginRateLimitWindowMs,
     loginRateLimitMax: environment.loginRateLimitMax,
+    bcryptRounds: environment.bcryptRounds,
   });
   const app = createApp({
     apiPrefix,

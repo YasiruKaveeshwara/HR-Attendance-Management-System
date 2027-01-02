@@ -1,10 +1,11 @@
 import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
+import { AppError } from "../errors/app-error.js";
 import { ERROR_CODES } from "../errors/error-codes.js";
 import { errorResponse, successResponse } from "../http/api-response.js";
 import { validateRequest } from "../middleware/validate-request.js";
-import { loginSchema } from "../schemas/auth.js";
-import { loginUser } from "../services/auth-service.js";
+import { loginSchema, passwordChangeSchema } from "../schemas/auth.js";
+import { changePassword, loginUser } from "../services/auth-service.js";
 import type { AuthCookieOptions } from "../utils/cookie.js";
 import { clearAuthCookie, setAuthCookie } from "../utils/cookie.js";
 import type { AuthTokenOptions } from "../utils/token.js";
@@ -18,6 +19,7 @@ export interface AuthRouterOptions {
   cookie: AuthCookieOptions;
   loginRateLimitWindowMs: number;
   loginRateLimitMax: number;
+  bcryptRounds: number;
 }
 
 export const createAuthRouter = (options: AuthRouterOptions): Router => {
@@ -84,6 +86,45 @@ export const createAuthRouter = (options: AuthRouterOptions): Router => {
   };
 
   router.post("/auth/logout", logoutHandler);
+
+  const passwordChangeHandler: RequestHandler = async (
+    request,
+    response,
+    next,
+  ) => {
+    try {
+      const authRequest = request as typeof request & AuthenticatedRequest;
+      const validated = response.locals.validated as {
+        body: { currentPassword: string; newPassword: string };
+      };
+      if (authRequest.authUser === undefined) {
+        throw new AppError(
+          401,
+          ERROR_CODES.unauthorized,
+          "Authentication is required.",
+        );
+      }
+
+      const user = await changePassword(
+        authRequest.authUser.id,
+        validated.body.currentPassword,
+        validated.body.newPassword,
+        options.bcryptRounds,
+      );
+      response
+        .status(200)
+        .json(successResponse(user, "Password changed successfully."));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.post(
+    "/auth/change-password",
+    authenticate({ token: options.token, cookieName: options.cookie.name }),
+    validateRequest({ body: passwordChangeSchema }),
+    passwordChangeHandler,
+  );
 
   return router;
 };

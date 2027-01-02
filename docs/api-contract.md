@@ -74,6 +74,10 @@ use the standard success envelope and include safe user details plus
 fields. `POST /api/v1/auth/logout` is idempotent and clears the authentication
 cookie; it does not depend on the JWT remaining valid.
 
+`POST /api/v1/auth/change-password` requires authentication and accepts
+`currentPassword` and `newPassword`. The new password must contain at least 12
+characters and must not be reused. Success clears `mustChangePassword`.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

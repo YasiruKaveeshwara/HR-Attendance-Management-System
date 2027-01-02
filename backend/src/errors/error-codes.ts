@@ -4,6 +4,7 @@ export const ERROR_CODES = {
   unauthorized: "UNAUTHORIZED",
   forbidden: "FORBIDDEN",
   invalidCredentials: "INVALID_CREDENTIALS",
+  passwordNotChanged: "PASSWORD_NOT_CHANGED",
   tooManyRequests: "TOO_MANY_REQUESTS",
   passwordChangeRequired: "PASSWORD_CHANGE_REQUIRED",
   conflict: "CONFLICT",

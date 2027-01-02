@@ -14,3 +14,20 @@ export const loginSchema = z
   .strict();
 
 export type LoginInput = z.output<typeof loginSchema>;
+
+const passwordValue = z
+  .string()
+  .min(12)
+  .refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+    "must not exceed bcrypt's 72-byte input limit",
+  );
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: passwordValue,
+    newPassword: passwordValue,
+  })
+  .strict();
+
+export type PasswordChangeInput = z.output<typeof passwordChangeSchema>;

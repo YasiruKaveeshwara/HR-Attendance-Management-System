@@ -32,6 +32,18 @@ export interface EmployeeListResult {
   };
 }
 
+export interface EmployeeProfile {
+  id: string;
+  employeeCode?: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  department?: string;
+  designation?: string;
+  role: "EMPLOYEE";
+  isActive: boolean;
+}
+
 export interface CreateEmployeeInput {
   fullName: string;
   email: string;
@@ -61,6 +73,11 @@ export const listEmployees = (
 
   return apiRequest(`/admin/employees?${searchParams.toString()}`);
 };
+
+export const getEmployeeProfile = (
+  employeeId: string,
+): Promise<EmployeeProfile> =>
+  apiRequest(`/admin/employees/${encodeURIComponent(employeeId)}`);
 
 export const createEmployee = (
   input: CreateEmployeeInput,

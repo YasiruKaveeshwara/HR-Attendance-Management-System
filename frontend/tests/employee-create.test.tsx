@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmployeeCreateForm } from "../features/employees/employee-create-form";
@@ -25,6 +25,10 @@ const createdEmployee = {
   mustChangePassword: true,
   temporaryPassword: "one-time-secret",
 };
+const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(
+  navigator,
+  "clipboard",
+);
 
 const renderCreateForm = (
   fetchMock: ReturnType<typeof vi.fn>,
@@ -52,6 +56,11 @@ const fillRequiredFields = async (user: ReturnType<typeof userEvent.setup>) => {
 
 afterEach(() => {
   cleanup();
+  if (originalClipboardDescriptor) {
+    Object.defineProperty(navigator, "clipboard", originalClipboardDescriptor);
+  } else {
+    Reflect.deleteProperty(navigator, "clipboard");
+  }
   vi.unstubAllGlobals();
 });
 
@@ -117,7 +126,11 @@ describe("employee creation form", () => {
 
     expect(await screen.findByText("one-time-secret")).toBeTruthy();
     expect(screen.getByText("EMP-ABC123")).toBeTruthy();
+    expect(screen.getByText("casey@example.com")).toBeTruthy();
     expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll()).toHaveLength(0),
+    );
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [
       string,
@@ -172,5 +185,78 @@ describe("employee creation form", () => {
 
     resolveResponse(response({ success: true, data: createdEmployee }, 201));
     expect(await screen.findByText("one-time-secret")).toBeTruthy();
+  });
+
+  it("copies credentials and clears them when the dialog is closed", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const fetchMock = vi.fn(async () =>
+      response({ success: true, data: createdEmployee }, 201),
+    );
+    renderCreateForm(fetchMock);
+    await fillRequiredFields(user);
+    await user.click(screen.getByRole("button", { name: "Create employee" }));
+    await screen.findByRole("dialog");
+
+    await user.click(screen.getByRole("button", { name: "Copy credentials" }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      "Employee ID: EMP-ABC123\nEmail: casey@example.com\nTemporary password: one-time-secret",
+    );
+    expect(
+      await screen.findByText("Credentials copied to clipboard."),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Close credentials" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("one-time-secret")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("explains when clipboard copying is unavailable", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: vi.fn().mockRejectedValue(new Error("Clipboard denied")),
+      },
+    });
+    renderCreateForm(
+      vi.fn(async () =>
+        response({ success: true, data: createdEmployee }, 201),
+      ),
+    );
+    await fillRequiredFields(user);
+    await user.click(screen.getByRole("button", { name: "Create employee" }));
+    await screen.findByRole("dialog");
+
+    await user.click(screen.getByRole("button", { name: "Copy credentials" }));
+
+    expect(
+      await screen.findByText(
+        "Could not copy credentials. You can select and copy them manually.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("supports Escape to close and clear one-time credentials", async () => {
+    const user = userEvent.setup();
+    renderCreateForm(
+      vi.fn(async () =>
+        response({ success: true, data: createdEmployee }, 201),
+      ),
+    );
+    await fillRequiredFields(user);
+    await user.click(screen.getByRole("button", { name: "Create employee" }));
+    await screen.findByRole("dialog");
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("one-time-secret")).toBeNull();
   });
 });

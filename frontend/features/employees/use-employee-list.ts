@@ -24,6 +24,7 @@ export const useCreateEmployee = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    gcTime: 0,
     mutationFn: (input: CreateEmployeeInput) => createEmployee(input),
     onSuccess: () =>
       queryClient.invalidateQueries({

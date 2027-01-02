@@ -87,6 +87,9 @@ describe("admin employee directory", () => {
     );
 
     expect(await screen.findByText("Alex Employee")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Alex Employee" }).getAttribute("href"),
+    ).toBe("/admin/employees/1");
     expect(screen.getByText("2@example.com")).toBeTruthy();
     expect(screen.getByLabelText("Status: Active")).toBeTruthy();
     expect(screen.getByLabelText("Status: Inactive")).toBeTruthy();

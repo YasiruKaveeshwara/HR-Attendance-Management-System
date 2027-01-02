@@ -4,9 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 import { useForm } from "react-hook-form";
+import { Copy } from "lucide-react";
 import { ApiError } from "../../lib/api";
 import { PageHeader } from "../../components/page-header";
-import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
+import { Alert, AlertDescription } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import {
   Card,
@@ -15,6 +16,14 @@ import {
   CardHeader,
   CardTitle,
 } from "../../components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
 import { useCreateEmployee } from "./use-employee-list";
 import type { CreatedEmployee } from "./employee-api";
@@ -72,28 +81,61 @@ function EmployeeField({
   );
 }
 
-function OneTimeCredentialNotice({
+function OneTimeCredentialDialog({
   employee,
-  onDismiss,
+  onClose,
 }: {
   employee: CreatedEmployee;
-  onDismiss: () => void;
+  onClose: () => void;
 }) {
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+
+  const copyCredentials = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        [
+          `Employee ID: ${employee.employeeCode}`,
+          `Email: ${employee.email}`,
+          `Temporary password: ${employee.temporaryPassword}`,
+        ].join("\n"),
+      );
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
+  };
+
   return (
-    <Alert className="border-success/30 bg-success/5">
-      <AlertTitle>Employee account created</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>
-          Save these temporary credentials now. The password will not be
-          available after you dismiss this message or leave the page.
-        </p>
-        <dl className="grid gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-2">
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Employee account created</DialogTitle>
+          <DialogDescription>
+            This password is shown only once. Share these credentials securely
+            with the employee; after closing this dialog, they cannot be
+            retrieved again.
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="grid gap-3 rounded-lg border border-border bg-surface p-4">
           <div>
             <dt className="text-xs font-medium text-secondary-text">
               Employee ID
             </dt>
             <dd className="font-mono text-sm text-main-text">
               {employee.employeeCode}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-secondary-text">Email</dt>
+            <dd className="break-all text-sm text-main-text">
+              {employee.email}
             </dd>
           </div>
           <div>
@@ -105,11 +147,22 @@ function OneTimeCredentialNotice({
             </dd>
           </div>
         </dl>
-        <Button onClick={onDismiss} size="sm" type="button" variant="outline">
-          Dismiss credentials
-        </Button>
-      </AlertDescription>
-    </Alert>
+        <p aria-live="polite" className="min-h-5 text-sm text-secondary-text">
+          {copyStatus === "copied" && "Credentials copied to clipboard."}
+          {copyStatus === "failed" &&
+            "Could not copy credentials. You can select and copy them manually."}
+        </p>
+        <DialogFooter>
+          <Button onClick={copyCredentials} type="button" variant="outline">
+            <Copy aria-hidden="true" />
+            Copy credentials
+          </Button>
+          <Button onClick={onClose} type="button">
+            Close credentials
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -135,6 +188,7 @@ export function EmployeeCreateForm() {
     try {
       const employee = await createMutation.mutateAsync(values);
       setCreatedEmployee(employee);
+      createMutation.reset();
       reset(defaultValues);
     } catch (error) {
       setError("root.server", {
@@ -161,10 +215,13 @@ export function EmployeeCreateForm() {
         title="Add employee"
       />
 
-      {createdEmployee && (
-        <OneTimeCredentialNotice
+      {createdEmployee !== null && (
+        <OneTimeCredentialDialog
           employee={createdEmployee}
-          onDismiss={() => setCreatedEmployee(null)}
+          onClose={() => {
+            setCreatedEmployee(null);
+            createMutation.reset();
+          }}
         />
       )}
 

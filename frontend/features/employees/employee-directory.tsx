@@ -200,7 +200,12 @@ export function EmployeeDirectory() {
               {employeeData.employees.map((employee) => (
                 <TableRow key={employee.id}>
                   <TableCell className="font-medium text-main-text">
-                    {employee.fullName}
+                    <Link
+                      className="text-primary underline-offset-4 hover:underline"
+                      href={`/admin/employees/${encodeURIComponent(employee.id)}`}
+                    >
+                      {employee.fullName}
+                    </Link>
                   </TableCell>
                   <TableCell>
                     {getOptionalValue(employee.employeeCode)}

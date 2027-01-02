@@ -128,6 +128,10 @@ the backend server timestamp. A second active session returns
 accepts no fields. It atomically closes exactly one active session and returns
 the checkout timestamp and completed duration in milliseconds.
 
+`GET /api/v1/attendance/me/today` requires an active `EMPLOYEE` session and
+returns the organization-local date, active session, completed sessions, and
+completed total in milliseconds. Active elapsed time is excluded from the total.
+
 ## Reporting
 
 The report endpoint accepts a MongoDB employee ID and `YYYY-MM` month. It returns the employee summary, timezone, local daily sessions, completed daily totals, and monthly completed total.

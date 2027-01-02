@@ -86,6 +86,7 @@ const startServer = async (): Promise<void> => {
           expiresIn: environment.jwtExpiresIn,
         },
         cookieName: environment.cookieName,
+        appTimeZone: environment.appTimeZone,
       }),
     ],
   });

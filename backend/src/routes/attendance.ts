@@ -6,6 +6,7 @@ import { checkInSchema, checkOutSchema } from "../schemas/attendance.js";
 import {
   checkInEmployee,
   checkOutEmployee,
+  getTodayAttendance,
 } from "../services/attendance-service.js";
 import { successResponse } from "../http/api-response.js";
 import type { AuthTokenOptions } from "../utils/token.js";
@@ -16,6 +17,7 @@ import { ERROR_CODES } from "../errors/error-codes.js";
 export interface AttendanceRouterOptions {
   token: AuthTokenOptions;
   cookieName: string;
+  appTimeZone?: string;
 }
 
 export const createAttendanceRouter = (
@@ -77,6 +79,35 @@ export const createAttendanceRouter = (
     requirePasswordChanged,
     validateRequest({ body: checkOutSchema }),
     checkOutHandler,
+  );
+
+  const todayHandler: RequestHandler = async (request, response, next) => {
+    try {
+      const authRequest = request as typeof request & AuthenticatedRequest;
+      if (authRequest.authUser === undefined) {
+        throw new AppError(
+          401,
+          ERROR_CODES.unauthorized,
+          "Authentication is required.",
+        );
+      }
+
+      const summary = await getTodayAttendance(
+        authRequest.authUser.id,
+        options.appTimeZone ?? "Asia/Colombo",
+      );
+      response.status(200).json(successResponse(summary));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  router.get(
+    "/attendance/me/today",
+    authenticate({ token: options.token, cookieName: options.cookieName }),
+    authorize("EMPLOYEE"),
+    requirePasswordChanged,
+    todayHandler,
   );
 
   return router;

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Request, type Router } from "express";
 import helmet from "helmet";
@@ -27,6 +28,7 @@ export const createApp = (options: AppOptions = {}): express.Express => {
   const apiPrefix = options.apiPrefix ?? "/api/v1";
   const application = express();
 
+  application.use(cookieParser());
   application.use((_request, response, next) => {
     response.setHeader("X-Request-ID", randomUUID());
     next();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { EmptyState } from "../../components/empty-state";
 import { ErrorState } from "../../components/error-state";
 import { LoadingState } from "../../components/loading-state";
@@ -34,6 +35,17 @@ const formatUtcDateTime = (dateTime: string): string =>
     timeStyle: "short",
     timeZone: "UTC",
   }).format(new Date(dateTime));
+
+const formatElapsedTime = (elapsedMs: number): string => {
+  const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return [hours, minutes, seconds]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+};
 
 const getErrorMessage = (error: Error): string =>
   error instanceof ApiError
@@ -86,6 +98,18 @@ function CompletedSessionCard({
 }
 
 function ActiveSessionCard({ session }: { session: TodayAttendanceSession }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+    updateNow();
+    const intervalId = window.setInterval(updateNow, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [session.id]);
+
+  const elapsedMs = now - new Date(session.checkInAt).getTime();
+
   return (
     <Card className="border border-primary/30 bg-primary/5 shadow-card">
       <CardHeader className="flex flex-row items-start justify-between gap-4">
@@ -96,8 +120,20 @@ function ActiveSessionCard({ session }: { session: TodayAttendanceSession }) {
         <StatusBadge label="In progress" status="in-progress" />
       </CardHeader>
       <CardContent>
-        <dl>
+        <dl className="grid gap-4 sm:grid-cols-2">
           <SessionTime label="Check-in" value={session.checkInAt} />
+          <div className="space-y-1">
+            <dt className="text-sm font-medium text-secondary-text">
+              Elapsed time
+            </dt>
+            <dd
+              aria-label="Elapsed session time"
+              className="font-mono text-lg font-semibold text-main-text"
+              role="timer"
+            >
+              {formatElapsedTime(elapsedMs)}
+            </dd>
+          </div>
         </dl>
       </CardContent>
     </Card>

@@ -59,6 +59,7 @@ const renderDashboard = (
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -157,7 +158,10 @@ describe("today attendance dashboard", () => {
     expect(screen.getByText("3 hr 30 min")).toBeTruthy();
   });
 
-  it("shows an active session without deriving elapsed time on the client", async () => {
+  it("shows an active session with elapsed time based only on the server check-in", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(
+      Date.parse("2027-01-02T08:10:30.000Z"),
+    );
     renderDashboard(
       vi.fn(async () =>
         response({
@@ -181,6 +185,9 @@ describe("today attendance dashboard", () => {
     expect(screen.getByText("No completed sessions yet.")).toBeTruthy();
     expect(screen.queryByText("Session duration")).toBeNull();
     expect(screen.queryByRole("button", { name: "Check in" })).toBeNull();
+    expect(
+      screen.getByRole("timer", { name: "Elapsed session time" }).textContent,
+    ).toBe("00:10:30");
   });
 
   it("checks in without client-supplied identity or time and refreshes attendance queries", async () => {

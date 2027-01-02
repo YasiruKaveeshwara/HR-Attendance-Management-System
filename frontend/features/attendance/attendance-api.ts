@@ -32,6 +32,32 @@ export interface CheckOutResult {
   status: "COMPLETED";
 }
 
+export interface AttendanceHistoryFilters {
+  page: number;
+  limit: number;
+  from?: string;
+  to?: string;
+}
+
+export interface AttendanceHistoryItem {
+  id: string;
+  employeeId: string;
+  checkInAt: string;
+  checkOutAt?: string;
+  durationMs: number;
+  status: "ACTIVE" | "COMPLETED";
+}
+
+export interface AttendanceHistoryResult {
+  sessions: AttendanceHistoryItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 export const getTodayAttendance = (): Promise<TodayAttendanceSummary> =>
   apiRequest("/attendance/me/today");
 
@@ -46,3 +72,16 @@ export const checkOut = (): Promise<CheckOutResult> =>
     method: "POST",
     body: JSON.stringify({}),
   });
+
+export const getAttendanceHistory = (
+  filters: AttendanceHistoryFilters,
+): Promise<AttendanceHistoryResult> => {
+  const searchParams = new URLSearchParams({
+    page: String(filters.page),
+    limit: String(filters.limit),
+  });
+  if (filters.from) searchParams.set("from", filters.from);
+  if (filters.to) searchParams.set("to", filters.to);
+
+  return apiRequest(`/attendance/me/history?${searchParams.toString()}`);
+};

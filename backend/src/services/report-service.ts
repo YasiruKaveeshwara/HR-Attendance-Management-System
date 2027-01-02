@@ -2,8 +2,14 @@ import mongoose from "mongoose";
 import { AppError } from "../errors/app-error.js";
 import { ERROR_CODES } from "../errors/error-codes.js";
 import { UserModel } from "../models/user.js";
+import { AttendanceSessionModel } from "../models/attendance-session.js";
 import type { LocalTimeBounds } from "../utils/attendance.js";
-import { getLocalMonthBoundsForMonth } from "../utils/attendance.js";
+import {
+  calculateCompletedDurationMs,
+  getAttendanceStatus,
+  getLocalDateParts,
+  getLocalMonthBoundsForMonth,
+} from "../utils/attendance.js";
 
 export interface MonthlyReportTarget {
   id: string;
@@ -18,6 +24,28 @@ export interface MonthlyReportTargetResult {
   employee: MonthlyReportTarget;
   month: string;
   bounds: LocalTimeBounds;
+}
+
+export interface MonthlyReportSession {
+  id: string;
+  checkInAt: Date;
+  checkOutAt?: Date;
+  durationMs: number | null;
+  status: "ACTIVE" | "COMPLETED";
+}
+
+export interface MonthlyReportDay {
+  date: string;
+  sessions: MonthlyReportSession[];
+  completedTotalMs: number;
+}
+
+export interface MonthlyAttendanceReport {
+  employee: MonthlyReportTarget;
+  month: string;
+  timezone: string;
+  days: MonthlyReportDay[];
+  monthlyTotalMs: number;
 }
 
 export const parseReportMonth = (
@@ -73,5 +101,68 @@ export const resolveMonthlyReportTarget = async (
       parsed.monthNumber,
       timeZone,
     ),
+  };
+};
+
+export const getMonthlyAttendanceReport = async (
+  employeeId: string,
+  month: string,
+  timeZone: string,
+): Promise<MonthlyAttendanceReport> => {
+  const target = await resolveMonthlyReportTarget(employeeId, month, timeZone);
+  const sessions = await AttendanceSessionModel.find({
+    employee: employeeId,
+    checkInAt: {
+      $gte: target.bounds.startUtc,
+      $lt: target.bounds.endUtc,
+    },
+  })
+    .sort({ checkInAt: 1, _id: 1 })
+    .lean();
+
+  const days = new Map<string, MonthlyReportDay>();
+  let monthlyTotalMs = 0;
+
+  for (const session of sessions) {
+    const localDate = getLocalDateParts(session.checkInAt, timeZone);
+    const date = `${String(localDate.year).padStart(4, "0")}-${String(
+      localDate.month,
+    ).padStart(2, "0")}-${String(localDate.day).padStart(2, "0")}`;
+
+    const status = getAttendanceStatus(session);
+    const durationMs =
+      status === "COMPLETED"
+        ? calculateCompletedDurationMs(session.checkInAt, session.checkOutAt)
+        : null;
+
+    const reportSession: MonthlyReportSession = {
+      id: String(session._id),
+      checkInAt: session.checkInAt,
+      checkOutAt: session.checkOutAt,
+      durationMs,
+      status,
+    };
+
+    const day = days.get(date) ?? {
+      date,
+      sessions: [],
+      completedTotalMs: 0,
+    };
+    day.sessions.push(reportSession);
+    if (durationMs !== null) {
+      day.completedTotalMs += durationMs;
+      monthlyTotalMs += durationMs;
+    }
+    days.set(date, day);
+  }
+
+  return {
+    employee: target.employee,
+    month,
+    timezone: timeZone,
+    days: [...days.values()].sort((left, right) =>
+      left.date.localeCompare(right.date),
+    ),
+    monthlyTotalMs,
   };
 };

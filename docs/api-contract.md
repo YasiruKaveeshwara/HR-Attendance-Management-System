@@ -66,6 +66,10 @@ check and does not indicate MongoDB availability.
 - `/auth/me` returns safe current-user state.
 - Password change is allowed for temporary-password users.
 
+`POST /api/v1/auth/login` accepts `email` and `password`. Successful responses
+use the standard success envelope and include safe user details plus
+`mustChangePassword`; the JWT is not included in JSON.
+
 ## Authorization
 
 - Protected endpoints verify the current account against the database.

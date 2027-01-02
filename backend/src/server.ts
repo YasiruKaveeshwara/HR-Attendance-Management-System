@@ -1,6 +1,7 @@
 import "dotenv/config";
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
+import { createAuthRouter } from "./routes/auth.js";
 import {
   connectDatabase,
   DatabaseConnectionError,
@@ -11,6 +12,7 @@ import {
   EnvironmentConfigurationError,
   getEnvironment,
 } from "./config/environment.js";
+import { getAuthTokenLifetimeSeconds } from "./utils/token.js";
 
 let shuttingDown = false;
 
@@ -40,8 +42,29 @@ const shutdown = (server: Server, signal: NodeJS.Signals): void => {
 };
 
 const startServer = async (): Promise<void> => {
-  const { apiPrefix, frontendOrigin, mongodbUri, port } = getEnvironment();
-  const app = createApp({ apiPrefix, frontendOrigin });
+  const environment = getEnvironment();
+  const { apiPrefix, frontendOrigin, mongodbUri, port } = environment;
+  const authRouter = createAuthRouter({
+    token: {
+      secret: environment.jwtSecret,
+      issuer: environment.jwtIssuer,
+      audience: environment.jwtAudience,
+      expiresIn: environment.jwtExpiresIn,
+    },
+    cookie: {
+      name: environment.cookieName,
+      secure: environment.cookieSecure,
+      sameSite: environment.cookieSameSite,
+      lifetimeSeconds: getAuthTokenLifetimeSeconds(environment.jwtExpiresIn),
+    },
+    loginRateLimitWindowMs: environment.loginRateLimitWindowMs,
+    loginRateLimitMax: environment.loginRateLimitMax,
+  });
+  const app = createApp({
+    apiPrefix,
+    frontendOrigin,
+    apiRouter: authRouter,
+  });
   await connectDatabase(mongodbUri);
 
   const server = app.listen(port, () => {
